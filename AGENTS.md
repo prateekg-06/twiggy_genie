@@ -1,4 +1,4 @@
-PROJECT: Twiggy Genie. Commerce API, remote MCP server at /mcp, Genie web agent. TypeScript, Next.js, Neon Postgres, official MCP SDK, Vercel AI SDK. Data in data/ (120 restaurants, 3000 dishes). Keep all IDs.
+PROJECT: Twiggy Genie. Commerce API, remote MCP server at /mcp, Genie web agent. TypeScript, Next.js, Supabase Postgres (database only, via DATABASE_URL; no Supabase client library or Supabase Auth; Row Level Security on every table with no public policies), official MCP SDK, Vercel AI SDK. Data in data/ (120 restaurants, 3000 dishes). Keep all IDs.
 
 SCOPE
 - Do only the current task. No extra features or unrelated refactors.
