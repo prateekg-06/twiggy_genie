@@ -1,5 +1,7 @@
 # Twiggy Genie
 
+Live link: https://twiggy-genie-seven-pink.vercel.app
+
 ## AI usage log
 - 2026-12-23: Used Antigravity (Gemini Helium) to verify `DATABASE_URL` connectivity with `select 1` via a temporary `pg` install outside the repo (deleted afterward); returned `1`. No tables created.
 - 2026-12-23: Used Antigravity (Gemini Helium) to add `pg`, write `db/migrations/001_initial_schema.sql` (11 tables including `rate_limits`, keys, checks, cart partial unique indexes, RLS enabled with 0 public policies), and apply it in one transaction against `DATABASE_URL`.
@@ -7,3 +9,4 @@
 - 2026-12-23: Used Antigravity (Gemini Helium) to add Auth.js v5 (`next-auth@beta`) email/password JWT auth with `bcryptjs`, `zod`, `@types/pg`, and `@types/bcryptjs` (signup/login/logout, httpOnly cookies, no extra auth tables), update `.env.example`, pass `typecheck` and `next build`, and verify signup, duplicate email, wrong password, login, SSR session, and logout against a temporary local server using an ephemeral `AUTH_SECRET`.
 - 2026-12-24: Used Antigravity (Gemini Helium) to add the session-scoped `/profile` page and `GET`/`PUT /api/profile` route with allergen synonym mapping (including `fish`, rejecting unknown words), both-or-neither lat/lng and optional budget validation (no new packages), catch and fix a Zod v4 optional-field issue found by test output, and verify save/reload, invalid inputs, 401 unauth, and cross-user isolation against local `next start` and Postgres.
 - 2026-12-24: Used Antigravity (Gemini Helium) to add `POST /api/eval/token` (transactional eval user + profile + 14-day hashed token), shared `resolveBearerToken` helper, `POST /api/tokens/revoke`, and Postgres `rate_limits` rate limiting on eval token (60/hr/IP), signup (20/hr/IP), and login (30/15m/IP) with no new packages, and verify all cases end-to-end against local `next start` and Postgres.
+- 2026-12-24: Used Antigravity (Gemini Helium) to add shared `searchRestaurants` logic and `GET /api/restaurants` (city, cuisine-only, veg-dish existence, `price_band` upper bound, min rating, closed-restaurant handling, empty reasons, never selecting/returning `description`, no new packages), add the Vercel live link to `README.md`, and verify all filters, combined filters, closed restaurants, and empty results against SQL counts.
