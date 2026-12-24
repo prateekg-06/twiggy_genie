@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "db:seed": "node db/seed.mjs"
+    "db:seed": "node db/seed.mjs",
+    "test": "node tests/run.mjs"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
