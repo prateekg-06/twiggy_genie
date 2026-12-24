@@ -11,7 +11,10 @@ export default async function HomePage() {
       {session?.user ? (
         <div style={{ display: "grid", gap: "0.75rem", justifyItems: "start" }}>
           <p style={{ margin: 0 }}>Signed in as {session.user.email}</p>
-          <LogoutButton />
+          <nav style={{ display: "flex", gap: "1rem", alignItems: "center" }}>
+            <Link href="/profile">Profile</Link>
+            <LogoutButton />
+          </nav>
         </div>
       ) : (
         <nav style={{ display: "flex", gap: "1rem" }}>
