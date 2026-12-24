@@ -229,20 +229,35 @@ export async function run({ loadLib, repoRoot }) {
       assert.ok(/explicit yes/i.test(prevDesc) && /place_order/i.test(prevDesc));
       console.log("  PASS: All 8 tools listed with portable schemas (0 anyOf/oneOf/allOf/$ref), no user_id/address inputs, explicit-yes guidance");
 
-      // 4. Batched search_restaurants & get_menu
+      // 4. Compact batched search_restaurants & get_menu
       const searchRes = await client.callTool({
         name: "search_restaurants",
         arguments: { min_spice: 3, max_price: 400, limit: 10 },
       });
       assert.ok(!searchRes.isError);
       const searchData = searchRes.structuredContent ?? parseToolResult(searchRes);
-      assert.ok(searchData.total > 0);
+      assert.ok(searchData.total > 5, `Expected total > 5 to verify compact cap, got ${searchData.total}`);
+      assert.ok(searchData.restaurants.length <= 5, `Expected <= 5 restaurants, got ${searchData.restaurants.length}`);
       assert.equal(hasDescriptionKey(searchData), false);
       assert.ok(!/allergy-safe|safe for/i.test(JSON.stringify(searchData)));
       for (const r of searchData.restaurants) {
         assert.equal(r.city, "Bengaluru");
         assert.ok(Array.isArray(r.matching_dish_ids) && r.matching_dish_ids.length > 0);
-        assert.ok(r.matching_dishes.every((d) => d.spice_level >= 3 && d.price <= 400));
+        assert.ok(r.matching_dishes.length <= 3, `Expected <= 3 dishes per restaurant, got ${r.matching_dishes.length}`);
+        assert.ok(r.matching_dish_ids.length <= 3);
+        assert.ok(r.matching_dish_count >= r.matching_dishes.length);
+        assert.ok(
+          r.matching_dishes.every(
+            (d) =>
+              typeof d.dish_id === "string" &&
+              typeof d.price === "number" &&
+              d.spice_level >= 3 &&
+              d.price <= 400 &&
+              typeof d.eta_minutes === "number" &&
+              Array.isArray(d.listed_allergens) &&
+              Array.isArray(d.warnings)
+          )
+        );
       }
 
       const r001MenuRes = await client.callTool({

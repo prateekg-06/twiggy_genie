@@ -16,18 +16,28 @@ interface GenieChatProps {
 
 export function GenieChat({ city, diet, allergens, budgetRs }: GenieChatProps) {
   const [input, setInput] = useState("");
+  const [localError, setLocalError] = useState<string | null>(null);
   const { messages, sendMessage, status, error, stop } = useChat({
     transport,
   });
 
   const isLoading = status === "submitted" || status === "streaming";
+  const lastMessage = messages.length > 0 ? messages[messages.length - 1] : null;
+  const waitingForAssistantBubble =
+    isLoading && (!lastMessage || lastMessage.role === "user");
+  const displayError = error?.message || localError;
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const trimmed = input.trim();
     if (!trimmed || isLoading) return;
     setInput("");
-    await sendMessage({ text: trimmed });
+    setLocalError(null);
+    try {
+      await sendMessage({ text: trimmed });
+    } catch {
+      setLocalError("Could not send your message to Genie. Please try again.");
+    }
   }
 
   return (
@@ -81,80 +91,129 @@ export function GenieChat({ city, diet, allergens, budgetRs }: GenieChatProps) {
           </p>
         ) : null}
 
-        {messages.map((message) => (
+        {messages.map((message, messageIdx) => {
+          const isLast = messageIdx === messages.length - 1;
+          const hasNonEmptyText = message.parts.some(
+            (part) => part.type === "text" && part.text.trim().length > 0
+          );
+          const showThinking =
+            message.role === "assistant" && isLast && isLoading && !hasNonEmptyText;
+          const showEmptyFallback =
+            message.role === "assistant" &&
+            !(isLast && isLoading) &&
+            !hasNonEmptyText &&
+            !(isLast && displayError);
+
+          return (
+            <article
+              key={message.id}
+              style={{
+                padding: "0.75rem",
+                borderRadius: 6,
+                background: message.role === "user" ? "#e8f0fe" : "#fff",
+                border: "1px solid #e0e0e0",
+                display: "grid",
+                gap: "0.5rem",
+              }}
+            >
+              <strong style={{ fontSize: "0.8rem", textTransform: "uppercase", color: "#444" }}>
+                {message.role === "user" ? "You" : "Genie"}
+              </strong>
+
+              {message.parts.map((part, idx) => {
+                if (part.type === "text") {
+                  if (!part.text.trim()) return null;
+                  return (
+                    <p
+                      key={idx}
+                      style={{ margin: 0, whiteSpace: "pre-wrap", lineHeight: 1.5 }}
+                    >
+                      {part.text}
+                    </p>
+                  );
+                }
+
+                if (isToolUIPart(part)) {
+                  const toolName = getToolName(part);
+                  return (
+                    <details
+                      key={part.toolCallId ?? idx}
+                      style={{
+                        fontSize: "0.85rem",
+                        background: "#f4f4f5",
+                        border: "1px solid #d4d4d8",
+                        borderRadius: 4,
+                        padding: "0.4rem 0.6rem",
+                      }}
+                    >
+                      <summary style={{ cursor: "pointer", fontWeight: 600 }}>
+                        Tool: {toolName} ({part.state})
+                      </summary>
+                      <div style={{ marginTop: "0.4rem", display: "grid", gap: "0.35rem" }}>
+                        {"input" in part && part.input !== undefined ? (
+                          <pre style={{ margin: 0, overflowX: "auto", fontSize: "0.78rem" }}>
+                            Input: {JSON.stringify(part.input, null, 2)}
+                          </pre>
+                        ) : null}
+                        {"output" in part && part.output !== undefined ? (
+                          <pre style={{ margin: 0, overflowX: "auto", maxHeight: 220, fontSize: "0.78rem" }}>
+                            Output: {JSON.stringify(part.output, null, 2)}
+                          </pre>
+                        ) : null}
+                        {"errorText" in part && part.errorText ? (
+                          <p style={{ margin: 0, color: "crimson" }}>
+                            Error: {part.errorText}
+                          </p>
+                        ) : null}
+                      </div>
+                    </details>
+                  );
+                }
+
+                return null;
+              })}
+
+              {showThinking ? (
+                <p role="status" aria-live="polite" style={{ margin: 0, color: "#666", fontStyle: "italic" }}>
+                  Genie is thinking...
+                </p>
+              ) : null}
+
+              {showEmptyFallback ? (
+                <p role="alert" style={{ margin: 0, color: "crimson" }}>
+                  Genie did not return a reply. Please try again.
+                </p>
+              ) : null}
+            </article>
+          );
+        })}
+
+        {waitingForAssistantBubble ? (
           <article
-            key={message.id}
+            role="status"
+            aria-live="polite"
             style={{
               padding: "0.75rem",
               borderRadius: 6,
-              background: message.role === "user" ? "#e8f0fe" : "#fff",
+              background: "#fff",
               border: "1px solid #e0e0e0",
               display: "grid",
               gap: "0.5rem",
             }}
           >
             <strong style={{ fontSize: "0.8rem", textTransform: "uppercase", color: "#444" }}>
-              {message.role === "user" ? "You" : "Genie"}
+              Genie
             </strong>
-
-            {message.parts.map((part, idx) => {
-              if (part.type === "text") {
-                return (
-                  <p
-                    key={idx}
-                    style={{ margin: 0, whiteSpace: "pre-wrap", lineHeight: 1.5 }}
-                  >
-                    {part.text}
-                  </p>
-                );
-              }
-
-              if (isToolUIPart(part)) {
-                const toolName = getToolName(part);
-                return (
-                  <details
-                    key={part.toolCallId ?? idx}
-                    style={{
-                      fontSize: "0.85rem",
-                      background: "#f4f4f5",
-                      border: "1px solid #d4d4d8",
-                      borderRadius: 4,
-                      padding: "0.4rem 0.6rem",
-                    }}
-                  >
-                    <summary style={{ cursor: "pointer", fontWeight: 600 }}>
-                      Tool: {toolName} ({part.state})
-                    </summary>
-                    <div style={{ marginTop: "0.4rem", display: "grid", gap: "0.35rem" }}>
-                      {"input" in part && part.input !== undefined ? (
-                        <pre style={{ margin: 0, overflowX: "auto", fontSize: "0.78rem" }}>
-                          Input: {JSON.stringify(part.input, null, 2)}
-                        </pre>
-                      ) : null}
-                      {"output" in part && part.output !== undefined ? (
-                        <pre style={{ margin: 0, overflowX: "auto", maxHeight: 220, fontSize: "0.78rem" }}>
-                          Output: {JSON.stringify(part.output, null, 2)}
-                        </pre>
-                      ) : null}
-                      {"errorText" in part && part.errorText ? (
-                        <p style={{ margin: 0, color: "crimson" }}>
-                          Error: {part.errorText}
-                        </p>
-                      ) : null}
-                    </div>
-                  </details>
-                );
-              }
-
-              return null;
-            })}
+            <p style={{ margin: 0, color: "#666", fontStyle: "italic" }}>
+              Genie is thinking...
+            </p>
           </article>
-        ))}
+        ) : null}
       </section>
 
-      {error ? (
+      {displayError ? (
         <p role="alert" style={{ color: "crimson", marginTop: 0 }}>
-          {error.message || "Something went wrong. Please try again."}
+          {displayError}
         </p>
       ) : null}
 

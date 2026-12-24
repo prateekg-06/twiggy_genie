@@ -14,8 +14,11 @@ import {
   buildGenieSystemPrompt,
   formatLlmErrorMessage,
   GENIE_LIMITS,
+  GENIE_TIMEOUTS,
   GenieTurnGuard,
   getGeminiModelName,
+  pumpUiMessageStream,
+  safeErrorDetails,
 } from "@/lib/genie-guard";
 import {
   connectGenieMcpClient,
@@ -81,61 +84,107 @@ export async function POST(request: Request) {
   }
 
   const pool = getPool();
+  const tStart = Date.now();
   const ephemeral = await createShortLivedTokenForUser(
     pool,
     userId,
     10,
     "genie-chat"
   );
-  const mcpUrl = new URL("/mcp", request.url).toString();
+  const tTokenMs = Date.now() - tStart;
+  const mcpUrlObj = new URL("/mcp", request.url);
+  const mcpUrl = mcpUrlObj.toString();
   const modelName = getGeminiModelName();
   const guard = new GenieTurnGuard();
 
   const stream = createUIMessageStream({
-    onError: (err) => formatLlmErrorMessage(err),
+    onError: (err) => {
+      console.error("[genie] ui stream error:", safeErrorDetails(err));
+      return formatLlmErrorMessage(err);
+    },
     execute: async ({ writer }) => {
       let mcpClient: Awaited<ReturnType<typeof connectGenieMcpClient>> | null =
         null;
+      const controller = new AbortController();
+      const timeoutTimer = setTimeout(() => {
+        controller.abort(new Error("Genie request timed out."));
+      }, GENIE_TIMEOUTS.requestTimeoutMs);
+      let tConnectMs = 0;
+      let tStreamMs = 0;
 
       try {
+        const tConnStart = Date.now();
         mcpClient = await connectGenieMcpClient(mcpUrl, ephemeral.token);
+        tConnectMs = Date.now() - tConnStart;
+
         const tools = createGuardedGenieTools(guard, mcpClient.invokeTool);
         const modelMessages = await convertToModelMessages(messages);
 
+        const tStreamStart = Date.now();
         const result = streamText({
           model: google(modelName),
           system: buildGenieSystemPrompt(profile),
           messages: modelMessages,
           tools,
+          maxRetries: GENIE_TIMEOUTS.maxLlmRetries,
+          abortSignal: controller.signal,
           stopWhen: [
             stepCountIs(GENIE_LIMITS.maxToolCallsPerTurn),
             () => guard.shouldStop(),
           ],
           onError: ({ error }) => {
-            // Do not log keys, tokens, or raw prompts.
-            console.error("[genie] stream error:", formatLlmErrorMessage(error));
+            // Do not log keys, tokens, cookies, or raw prompts.
+            console.error("[genie] model stream error:", {
+              model: modelName,
+              mcpOrigin: mcpUrlObj.origin,
+              ...safeErrorDetails(error),
+            });
           },
         });
 
-        writer.merge(result.toUIMessageStream());
-        await result.finishReason;
+        const pumped = await pumpUiMessageStream(
+          result.toUIMessageStream({
+            onError: (err) => {
+              console.error("[genie] toUIMessageStream error:", {
+                model: modelName,
+                ...safeErrorDetails(err),
+              });
+              return formatLlmErrorMessage(err);
+            },
+          }),
+          (chunk) => writer.write(chunk as Parameters<typeof writer.write>[0]),
+          { guard, idPrefix: `genie-${Date.now()}` }
+        );
+        tStreamMs = Date.now() - tStreamStart;
 
-        if (guard.shouldStop()) {
-          const summaryId = `stop-${Date.now()}`;
-          writer.write({ type: "text-start", id: summaryId });
-          writer.write({
-            type: "text-delta",
-            id: summaryId,
-            delta: `\n\n${guard.buildStopSummary()}`,
-          });
-          writer.write({ type: "text-end", id: summaryId });
-        }
+        console.info("[genie] turn finished:", {
+          model: modelName,
+          tTokenMs,
+          tConnectMs,
+          tStreamMs,
+          totalMs: Date.now() - tStart,
+          toolCalls: guard.toolCallCount,
+          stopReason: guard.stopReason,
+          chunkCount: pumped.chunkCount,
+          textChunkCount: pumped.textChunkCount,
+          sawError: pumped.sawError,
+        });
       } catch (err) {
+        const details = safeErrorDetails(err);
+        console.error("[genie] execute error:", {
+          model: modelName,
+          mcpOrigin: mcpUrlObj.origin,
+          tTokenMs,
+          tConnectMs,
+          totalMs: Date.now() - tStart,
+          ...details,
+        });
         writer.write({
           type: "error",
           errorText: formatLlmErrorMessage(err),
         });
       } finally {
+        clearTimeout(timeoutTimer);
         if (mcpClient) {
           await mcpClient.close().catch(() => {});
         }

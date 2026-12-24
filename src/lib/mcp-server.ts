@@ -25,6 +25,9 @@ const ALLERGEN_NOTE =
 
 const NO_RETRY_NOTE = "Do not retry this tool when retryable is false.";
 
+export const SEARCH_COMPACT_MAX_RESTAURANTS = 5;
+export const SEARCH_COMPACT_MAX_DISHES_PER_RESTAURANT = 3;
+
 /**
  * Recursively omits object properties whose value is null so output schemas can use
  * simple optional fields instead of anyOf/nullable unions (better Gemini/MCP portability).
@@ -296,7 +299,7 @@ export function createTwiggyMcpServer(
     "search_restaurants",
     {
       title: "Search restaurants",
-      description: `Search restaurants in the authenticated user's profile city with cuisine, veg, price_band, rating, ETA, and dish-level filters. Always enforces profile city, diet, and listed allergens (plus fish by dish name) and returns matching dish_ids. Never returns restaurant descriptions and never relaxes price or ETA limits automatically. ${NO_RETRY_NOTE}`,
+      description: `Search restaurants in the authenticated user's profile city with cuisine, veg, price_band, rating, ETA, and dish-level filters. Returns compact results: at most ${SEARCH_COMPACT_MAX_RESTAURANTS} restaurants and at most ${SEARCH_COMPACT_MAX_DISHES_PER_RESTAURANT} matching dishes each, plus total restaurant count and matching_dish_count per restaurant. Use min_spice=3 for spicy. Call get_menu for more dishes from a restaurant. Always enforces profile city, diet, and listed allergens (plus fish by dish name). Never returns restaurant descriptions and never relaxes price or ETA limits automatically. ${NO_RETRY_NOTE}`,
       inputSchema: {
         city: z
           .string()
@@ -367,7 +370,9 @@ export function createTwiggyMcpServer(
           .min(1)
           .max(50)
           .optional()
-          .describe("Max restaurants to return (1 to 50, default 20)."),
+          .describe(
+            `Max restaurants to return (capped at ${SEARCH_COMPACT_MAX_RESTAURANTS} for compact responses, default ${SEARCH_COMPACT_MAX_RESTAURANTS}).`
+          ),
       },
       outputSchema: {
         profile_enforced: z.object({
@@ -447,7 +452,10 @@ export function createTwiggyMcpServer(
         profile.diet) as Diet;
       const effectiveAllergens = allergenRes.allergens;
       const includeClosed = args.include_closed ?? false;
-      const limit = args.limit ?? 20;
+      const limit = Math.min(
+        args.limit ?? SEARCH_COMPACT_MAX_RESTAURANTS,
+        SEARCH_COMPACT_MAX_RESTAURANTS
+      );
 
       const searchRes = await searchRestaurants(
         {
@@ -486,6 +494,11 @@ export function createTwiggyMcpServer(
         const dishes = dishesByRest.get(rest.id);
         if (!dishes || dishes.length === 0) continue;
 
+        const compactDishes = dishes.slice(
+          0,
+          SEARCH_COMPACT_MAX_DISHES_PER_RESTAURANT
+        );
+
         matchedRestaurants.push({
           id: rest.id,
           name: rest.name,
@@ -505,9 +518,9 @@ export function createTwiggyMcpServer(
           eta_minutes: rest.eta_minutes,
           location_source: rest.location_source,
           assumed_speed: rest.assumed_speed,
-          matching_dish_ids: dishes.map((d) => d.dish_id),
+          matching_dish_ids: compactDishes.map((d) => d.dish_id),
           matching_dish_count: dishes.length,
-          matching_dishes: dishes.map((d) => ({
+          matching_dishes: compactDishes.map((d) => ({
             dish_id: d.dish_id,
             name: d.name,
             price: d.price,

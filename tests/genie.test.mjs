@@ -59,18 +59,18 @@ export async function run({ loadLib }) {
   const db = loadLib("db");
   const pool = db.getPool();
 
-  // 1. Default model reads GEMINI_MODEL with gemini-3.8-flash fallback
+  // 1. Default model reads GEMINI_MODEL with gemini-3.5-flash-lite fallback
   const prevModel = process.env.GEMINI_MODEL;
   try {
     delete process.env.GEMINI_MODEL;
-    assert.equal(genieGuard.getGeminiModelName(), "gemini-3.8-flash");
+    assert.equal(genieGuard.getGeminiModelName(), "gemini-3.5-flash-lite");
     process.env.GEMINI_MODEL = "gemini-3.6-flash";
     assert.equal(genieGuard.getGeminiModelName(), "gemini-3.6-flash");
   } finally {
     if (prevModel === undefined) delete process.env.GEMINI_MODEL;
     else process.env.GEMINI_MODEL = prevModel;
   }
-  console.log("  PASS: GEMINI_MODEL defaults to gemini-3.8-flash and respects override");
+  console.log("  PASS: GEMINI_MODEL defaults to gemini-3.5-flash-lite and respects override");
 
   // 2. Only 3 allowed tools exposed
   const dummyGuard = new genieGuard.GenieTurnGuard();
@@ -201,7 +201,7 @@ export async function run({ loadLib }) {
   assert.ok(/2 empty searches/i.test(emptySummary) && /\?/.test(emptySummary));
   console.log("  PASS: Stops after 2 empty searches (3rd never executed) with summary and question");
 
-  // 7. Rate-limit error formatting & system prompt hygiene
+  // 7. Error formatting (429, 503, timeout), safeErrorDetails redaction & system prompt hygiene
   const rlMsg = genieGuard.formatLlmErrorMessage(
     Object.assign(new Error("RESOURCE_EXHAUSTED: 429 quota exceeded key=FAKE_SECRET"), {
       statusCode: 429,
@@ -209,6 +209,30 @@ export async function run({ loadLib }) {
   );
   assert.ok(/rate-limited|429/i.test(rlMsg));
   assert.ok(!rlMsg.includes("FAKE_SECRET"));
+
+  const overloadedMsg = genieGuard.formatLlmErrorMessage(
+    Object.assign(new Error("UNAVAILABLE: 503 high demand AIzaFAKEKEY1234567890"), {
+      statusCode: 503,
+    })
+  );
+  assert.ok(/overloaded|503/i.test(overloadedMsg));
+  assert.ok(!overloadedMsg.includes("AIzaFAKEKEY"));
+
+  const timeoutMsg = genieGuard.formatLlmErrorMessage(
+    Object.assign(new Error("This operation was aborted"), { name: "AbortError" })
+  );
+  assert.ok(/timed out|too long/i.test(timeoutMsg));
+
+  const safeLog = genieGuard.safeErrorDetails(
+    Object.assign(
+      new Error("fail Bearer super_secret_tok key=myKey123 AIzaAbCdEfGhIjKlMnOp"),
+      { statusCode: 503 }
+    )
+  );
+  assert.equal(safeLog.statusCode, 503);
+  assert.ok(!safeLog.message.includes("super_secret_tok"));
+  assert.ok(!safeLog.message.includes("myKey123"));
+  assert.ok(!safeLog.message.includes("AIzaAbCdEf"));
 
   const sysPrompt = genieGuard.buildGenieSystemPrompt({
     city: "Bengaluru",
@@ -223,9 +247,116 @@ export async function run({ loadLib }) {
   assert.ok(sysPrompt.includes("listed_allergens"));
   assert.ok(/never describe any dish as allergy-safe/i.test(sysPrompt));
   assert.ok(/one clarifying question/i.test(sysPrompt));
-  console.log("  PASS: Rate-limit formatter hides secrets; system prompt enforces rules");
+  console.log("  PASS: Error formatters (429/503/timeout) and safeErrorDetails hide secrets; system prompt enforces rules");
 
-  // 8. Short-lived ephemeral token lifecycle (10-min expiry, hash only, revocable)
+  // 8. Empty-reply fallback & error stream handling via pumpUiMessageStream
+  const emptyModel = new MockLanguageModelV4({
+    doStream: async () => ({
+      stream: simulateReadableStream({
+        chunks: [
+          {
+            type: "finish",
+            finishReason: { unified: "stop", raw: "stop" },
+            usage: makeFinishUsage(),
+          },
+        ],
+      }),
+    }),
+  });
+  const emptyReplyResult = streamText({
+    model: emptyModel,
+    prompt: "Find spicy vegetarian options under 300",
+  });
+  const emptyChunks = [];
+  const emptyPump = await genieGuard.pumpUiMessageStream(
+    emptyReplyResult.toUIMessageStream(),
+    (chunk) => emptyChunks.push(chunk),
+    { idPrefix: "empty-test" }
+  );
+  assert.equal(emptyPump.sawNonEmptyText, true);
+  assert.equal(emptyPump.sawError, false);
+  const emptyCombined = emptyChunks
+    .filter((c) => c.type === "text-delta")
+    .map((c) => c.delta)
+    .join("");
+  assert.ok(emptyCombined.trim().length > 0, "Empty model reply must emit non-empty fallback text");
+
+  // Whitespace-only reply also triggers fallback
+  const wsStream = new ReadableStream({
+    start(controller) {
+      controller.enqueue({ type: "text-start", id: "ws1" });
+      controller.enqueue({ type: "text-delta", id: "ws1", delta: "   \n " });
+      controller.enqueue({ type: "text-end", id: "ws1" });
+      controller.close();
+    },
+  });
+  const wsChunks = [];
+  const wsPump = await genieGuard.pumpUiMessageStream(wsStream, (c) => wsChunks.push(c), {
+    idPrefix: "ws-test",
+  });
+  assert.equal(wsPump.sawNonEmptyText, true);
+  assert.ok(wsChunks.some((c) => c.type === "text-delta" && /did not return/i.test(c.delta ?? "")));
+
+  // Error model emits safe error chunk and does not add bogus empty-reply fallback
+  const errModel = new MockLanguageModelV4({
+    doStream: async () => {
+      throw Object.assign(new Error("UNAVAILABLE: 503 high demand key=SECRET_ERR_KEY"), {
+        statusCode: 503,
+      });
+    },
+  });
+  const errResult = streamText({
+    model: errModel,
+    prompt: "Find spicy vegetarian options under 300",
+    maxRetries: 0,
+  });
+  const errChunks = [];
+  const errPump = await genieGuard.pumpUiMessageStream(
+    errResult.toUIMessageStream({
+      onError: (err) => genieGuard.formatLlmErrorMessage(err),
+    }),
+    (chunk) => errChunks.push(chunk),
+    { idPrefix: "err-test" }
+  );
+  assert.equal(errPump.sawError, true);
+  const errChunk = errChunks.find((c) => c.type === "error");
+  assert.ok(errChunk && /overloaded|503/i.test(errChunk.errorText ?? ""));
+  assert.ok(!(errChunk.errorText ?? "").includes("SECRET_ERR_KEY"));
+
+  // Normal reply passes through without appending fallback
+  const okStream = new ReadableStream({
+    start(controller) {
+      controller.enqueue({ type: "text-start", id: "ok1" });
+      controller.enqueue({ type: "text-delta", id: "ok1", delta: "Here are 5 spicy dishes." });
+      controller.enqueue({ type: "text-end", id: "ok1" });
+      controller.close();
+    },
+  });
+  const okChunks = [];
+  const okPump = await genieGuard.pumpUiMessageStream(okStream, (c) => okChunks.push(c), {
+    idPrefix: "ok-test",
+  });
+  assert.equal(okPump.sawNonEmptyText, true);
+  assert.equal(
+    okChunks.filter((c) => c.type === "text-delta").map((c) => c.delta).join(""),
+    "Here are 5 spicy dishes."
+  );
+
+  // Stop-limit summary appended when guard stops
+  const stopChunks = [];
+  await genieGuard.pumpUiMessageStream(
+    new ReadableStream({ start(c) { c.close(); } }),
+    (c) => stopChunks.push(c),
+    { guard: emptyGuard, idPrefix: "stop-test" }
+  );
+  const stopText = stopChunks
+    .filter((c) => c.type === "text-delta")
+    .map((c) => c.delta)
+    .join("");
+  assert.ok(/2 empty searches/i.test(stopText));
+  console.log("  PASS: Empty-reply fallback, whitespace-only fallback, 503 error stream, normal pass-through, and stop summary");
+
+  // 9. Short-lived ephemeral token lifecycle (10-min expiry, hash only, revocable)
   let userId = null;
   try {
     const uRes = await pool.query(

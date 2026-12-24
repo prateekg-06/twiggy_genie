@@ -112,7 +112,7 @@ export function createGuardedGenieTools(
   return {
     search_restaurants: tool({
       description:
-        "Search restaurants in the user's profile city with cuisine, veg, price_band, rating, ETA, and dish-level filters. Profile city, diet, and listed allergens (plus fish by name) are enforced in backend code. Never returns restaurant descriptions and never relaxes price or ETA limits automatically.",
+        "Search restaurants in the user's profile city with cuisine, veg, price_band, rating, ETA, and dish-level filters. Returns compact results (at most 5 restaurants and 3 matching dishes each, plus total and matching_dish_count). Use min_spice=3 for spicy. Profile city, diet, and listed allergens (plus fish by name) are enforced in backend code. Never returns restaurant descriptions and never relaxes price or ETA limits automatically. Call get_menu for more dishes from a restaurant.",
       inputSchema: z.object({
         cuisine: z
           .string()
@@ -172,7 +172,7 @@ export function createGuardedGenieTools(
           .min(1)
           .max(50)
           .optional()
-          .describe("Max restaurants to return (default 20)."),
+          .describe("Max restaurants to return (capped at 5 for compact results, default 5)."),
       }),
       execute: async (args) => {
         const outcome = await guard.execute(

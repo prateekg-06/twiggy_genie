@@ -1,6 +1,6 @@
 import type { ProfileData } from "@/lib/profile";
 
-export const DEFAULT_GEMINI_MODEL = "gemini-3.8-flash";
+export const DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite";
 
 /** Only these 3 read-only MCP tools are exposed to Genie in this step. */
 export const GENIE_ALLOWED_TOOLS = [
@@ -13,6 +13,11 @@ export const GENIE_LIMITS = {
   maxToolCallsPerTurn: 8,
   maxRetriesIfRetryable: 1,
   maxEmptySearches: 2,
+} as const;
+
+export const GENIE_TIMEOUTS = {
+  requestTimeoutMs: 45_000,
+  maxLlmRetries: 1,
 } as const;
 
 export type GenieStopReason =
@@ -84,12 +89,62 @@ export function extractToolError(
   };
 }
 
+export function sanitizeErrorText(input: string): string {
+  return input
+    .replace(/Bearer\s+[A-Za-z0-9._-]+/gi, "Bearer [REDACTED]")
+    .replace(/AIza[0-9A-Za-z_-]{10,}/g, "[REDACTED_KEY]")
+    .replace(/(api[_-]?key|key|token|secret|password)=([^\s&"']+)/gi, "$1=[REDACTED]")
+    .slice(0, 300);
+}
+
+export function safeErrorDetails(err: unknown): {
+  name: string;
+  statusCode: number | null;
+  message: string;
+} {
+  const errObj = err as {
+    name?: string;
+    message?: string;
+    statusCode?: number;
+    status?: number;
+  } | null;
+  const rawMessage =
+    err instanceof Error ? err.message : typeof err === "string" ? err : String(err);
+  const statusCode =
+    typeof errObj?.statusCode === "number"
+      ? errObj.statusCode
+      : typeof errObj?.status === "number"
+        ? errObj.status
+        : null;
+  return {
+    name: typeof errObj?.name === "string" ? errObj.name : "Error",
+    statusCode,
+    message: sanitizeErrorText(rawMessage),
+  };
+}
+
+export function isAbortOrTimeoutError(err: unknown): boolean {
+  const errObj = err as { name?: string; message?: string; code?: string } | null;
+  const name = typeof errObj?.name === "string" ? errObj.name : "";
+  const message =
+    err instanceof Error ? err.message : typeof err === "string" ? err : "";
+  return (
+    name === "AbortError" ||
+    name === "TimeoutError" ||
+    /\b(aborted|abort|timed?\s*out|timeout)\b/i.test(message)
+  );
+}
+
 export function formatLlmErrorMessage(err: unknown): string {
   const rawMessage =
     err instanceof Error ? err.message : typeof err === "string" ? err : "";
   const statusCode = (err as { statusCode?: number; status?: number } | null)
     ?.statusCode ??
     (err as { status?: number } | null)?.status;
+
+  if (isAbortOrTimeoutError(err)) {
+    return "Genie took too long to respond and timed out. Please try again.";
+  }
 
   if (
     statusCode === 429 ||
@@ -100,7 +155,102 @@ export function formatLlmErrorMessage(err: unknown): string {
     return "Genie is temporarily rate-limited by Gemini (429 / quota reached). Please wait a moment and try again.";
   }
 
+  if (
+    statusCode === 503 ||
+    /\b503\b|unavailable|high demand|overloaded|service unavailable/i.test(
+      rawMessage
+    )
+  ) {
+    return "The Gemini model is temporarily overloaded (503 / high demand). Please try again in a moment.";
+  }
+
   return "Genie ran into a problem contacting the AI service. Please try again.";
+}
+
+export interface StreamChunkLike {
+  type: string;
+  id?: string;
+  delta?: string;
+  errorText?: string;
+}
+
+export interface PumpUiStreamResult {
+  chunkCount: number;
+  textChunkCount: number;
+  sawNonEmptyText: boolean;
+  sawError: boolean;
+}
+
+/**
+ * Drains a UIMessageStream into a writer completely before cleanup runs,
+ * tracking whether non-empty text or an error was emitted.
+ * Guarantees the stream never finishes silently empty.
+ */
+export async function pumpUiMessageStream<T extends StreamChunkLike>(
+  source: ReadableStream<T>,
+  write: (chunk: StreamChunkLike) => void,
+  options?: {
+    guard?: GenieTurnGuard;
+    idPrefix?: string;
+    emptyFallbackText?: string;
+  }
+): Promise<PumpUiStreamResult> {
+  const reader = source.getReader();
+  let chunkCount = 0;
+  let textChunkCount = 0;
+  let sawNonEmptyText = false;
+  let sawError = false;
+
+  try {
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      if (!value) continue;
+      chunkCount += 1;
+      if (value.type === "text-delta") {
+        textChunkCount += 1;
+        if (typeof value.delta === "string" && value.delta.trim().length > 0) {
+          sawNonEmptyText = true;
+        }
+      } else if (value.type === "error") {
+        sawError = true;
+      }
+      write(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+
+  const prefix = options?.idPrefix ?? `genie-${Date.now()}`;
+  const guard = options?.guard;
+
+  if (guard?.shouldStop()) {
+    const summaryId = `${prefix}-stop`;
+    const prefixNewline = sawNonEmptyText ? "\n\n" : "";
+    write({ type: "text-start", id: summaryId });
+    write({
+      type: "text-delta",
+      id: summaryId,
+      delta: `${prefixNewline}${guard.buildStopSummary()}`,
+    });
+    write({ type: "text-end", id: summaryId });
+    sawNonEmptyText = true;
+  } else if (!sawNonEmptyText && !sawError) {
+    const fallbackId = `${prefix}-fallback`;
+    const fallbackText =
+      options?.emptyFallbackText ??
+      "Genie did not return a text reply for that request. Please try again or narrow your question.";
+    write({ type: "text-start", id: fallbackId });
+    write({
+      type: "text-delta",
+      id: fallbackId,
+      delta: fallbackText,
+    });
+    write({ type: "text-end", id: fallbackId });
+    sawNonEmptyText = true;
+  }
+
+  return { chunkCount, textChunkCount, sawNonEmptyText, sawError };
 }
 
 export function buildGenieSystemPrompt(profile: ProfileData): string {
@@ -121,7 +271,7 @@ export function buildGenieSystemPrompt(profile: ProfileData): string {
     `- Profile budget: ${budgetLine}`,
     "",
     "Available tools right now (read-only browsing step):",
-    "- search_restaurants: search restaurants in the user's city with cuisine, veg, price_band, rating, ETA, and dish filters.",
+    "- search_restaurants: search restaurants in the user's city (returns up to 5 restaurants and up to 3 matching dishes each, plus total and matching_dish_count). Call get_menu if more dishes are needed.",
     "- get_menu: fetch filtered dishes from a restaurant by restaurant_id.",
     "- view_cart: inspect the user's current active cart and saved carts.",
     "You cannot add to cart, preview, place, or cancel orders in this step. Never claim a cart change, order, or cancellation happened.",
