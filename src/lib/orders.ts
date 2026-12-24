@@ -59,6 +59,9 @@ export interface PlacedOrderView {
   high_value_acknowledged: boolean;
   delivery_address: string | null;
   eta_minutes: number;
+  can_cancel: boolean;
+  cancel_until: string;
+  cancelled_from_status: "PLACED" | "ACCEPTED" | null;
   timestamps: OrderTimestamps;
   warnings: string[];
   restored_cart: {
@@ -68,6 +71,47 @@ export interface PlacedOrderView {
     message: string;
   } | null;
 }
+
+export interface TrackedOrderView {
+  order_id: string;
+  status: OrderStatus;
+  confirmation_id: string;
+  restaurant: {
+    id: string;
+    name: string;
+    city: City;
+    cuisine: string;
+  };
+  items: Array<{
+    dish_id: string;
+    name: string;
+    unit_price_rs: number;
+    quantity: number;
+    line_total_rs: number;
+    veg_type: "veg" | "egg" | "nonveg";
+    jain_friendly: boolean;
+    spice_level: number;
+    allergens: string[];
+  }>;
+  subtotal_rs: number;
+  delivery_fee_rs: number;
+  total_rs: number;
+  high_value_acknowledged: boolean;
+  delivery_address: string | null;
+  eta_minutes: number;
+  can_cancel: boolean;
+  cancel_until: string;
+  cancelled_from_status: "PLACED" | "ACCEPTED" | null;
+  timestamps: OrderTimestamps;
+}
+
+export type OrderLookupResult =
+  | { ok: true; data: TrackedOrderView }
+  | {
+      ok: false;
+      status: number;
+      error: PreviewToolError;
+    };
 
 export type PlaceOrderResult =
   | { ok: true; data: PlacedOrderView }
@@ -389,6 +433,9 @@ export async function placeOrder(
         high_value_acknowledged: v.high_value_acknowledged,
         delivery_address: v.delivery_address,
         eta_minutes: etaMinutes,
+        can_cancel: status === "PLACED" || status === "ACCEPTED",
+        cancel_until: ts.preparing_at.toISOString(),
+        cancelled_from_status: null,
         timestamps: {
           placed_at: ts.placed_at.toISOString(),
           accepted_at: ts.accepted_at.toISOString(),
@@ -419,6 +466,367 @@ export async function placeOrder(
       "PLACE_ORDER_ERROR",
       "Could not place order.",
       "Retry in a moment or verify your order status before retrying.",
+      true
+    );
+  } finally {
+    client.release();
+  }
+}
+
+const UUID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+interface OrderDetailRow {
+  id: string;
+  user_id: string;
+  restaurant_id: string;
+  preview_id: string;
+  delivery_address: string | null;
+  subtotal_rs: number;
+  delivery_fee_rs: number;
+  total_rs: number;
+  high_value_acknowledged: boolean;
+  eta_minutes: number;
+  placed_at: Date;
+  accepted_at: Date;
+  preparing_at: Date;
+  out_for_delivery_at: Date;
+  delivered_at: Date;
+  cancelled_at: Date | null;
+  cancelled_from_status: "PLACED" | "ACCEPTED" | null;
+  restaurant_name: string;
+  restaurant_city: City;
+  restaurant_cuisine: string;
+}
+
+interface OrderItemDetailRow {
+  dish_id: string;
+  dish_name: string;
+  veg_type: "veg" | "egg" | "nonveg";
+  jain_friendly: boolean;
+  spice_level: number;
+  allergens: string[];
+  unit_price_rs: number;
+  quantity: number;
+  line_total_rs: number;
+}
+
+function failLookup(
+  status: number,
+  code: string,
+  message: string,
+  next_step: string,
+  retryable = false
+): OrderLookupResult {
+  return {
+    ok: false,
+    status,
+    error: { code, message, retryable, next_step },
+  };
+}
+
+function toTrackedOrderView(
+  order: OrderDetailRow,
+  itemRows: OrderItemDetailRow[],
+  now: Date
+): TrackedOrderView {
+  const status = computeOrderStatus(order, now);
+  return {
+    order_id: order.id,
+    status,
+    confirmation_id: order.preview_id,
+    restaurant: {
+      id: order.restaurant_id,
+      name: order.restaurant_name,
+      city: order.restaurant_city,
+      cuisine: order.restaurant_cuisine,
+    },
+    items: itemRows.map((item) => ({
+      dish_id: item.dish_id,
+      name: item.dish_name,
+      unit_price_rs: item.unit_price_rs,
+      quantity: item.quantity,
+      line_total_rs: item.line_total_rs,
+      veg_type: item.veg_type,
+      jain_friendly: item.jain_friendly,
+      spice_level: item.spice_level,
+      allergens: item.allergens ?? [],
+    })),
+    subtotal_rs: order.subtotal_rs,
+    delivery_fee_rs: order.delivery_fee_rs,
+    total_rs: order.total_rs,
+    high_value_acknowledged: order.high_value_acknowledged,
+    delivery_address: order.delivery_address,
+    eta_minutes: order.eta_minutes,
+    can_cancel: status === "PLACED" || status === "ACCEPTED",
+    cancel_until: order.preparing_at.toISOString(),
+    cancelled_from_status: order.cancelled_from_status,
+    timestamps: {
+      placed_at: order.placed_at.toISOString(),
+      accepted_at: order.accepted_at.toISOString(),
+      preparing_at: order.preparing_at.toISOString(),
+      out_for_delivery_at: order.out_for_delivery_at.toISOString(),
+      delivered_at: order.delivered_at.toISOString(),
+      cancelled_at: order.cancelled_at ? order.cancelled_at.toISOString() : null,
+    },
+  };
+}
+
+/**
+ * Shared track_order implementation for API routes, MCP, and Genie.
+ * Only returns orders belonging to the authenticated user (404 otherwise).
+ * Never selects or returns restaurant descriptions.
+ */
+export async function trackOrder(
+  userId: string,
+  orderId: string,
+  options?: { now?: Date }
+): Promise<OrderLookupResult> {
+  const trimmedId = (orderId ?? "").trim();
+  if (!UUID_PATTERN.test(trimmedId)) {
+    return failLookup(
+      400,
+      "INVALID_ORDER_ID",
+      "order_id must be a valid UUID.",
+      "Provide a valid order_id returned by place_order."
+    );
+  }
+
+  const now = options?.now ?? new Date();
+  const pool = getPool();
+
+  try {
+    const orderRes = await pool.query<OrderDetailRow>(
+      `SELECT
+         o.id,
+         o.user_id,
+         o.restaurant_id,
+         o.preview_id,
+         o.delivery_address,
+         o.subtotal_rs,
+         o.delivery_fee_rs,
+         o.total_rs,
+         o.high_value_acknowledged,
+         o.eta_minutes,
+         o.placed_at,
+         o.accepted_at,
+         o.preparing_at,
+         o.out_for_delivery_at,
+         o.delivered_at,
+         o.cancelled_at,
+         o.cancelled_from_status,
+         r.name AS restaurant_name,
+         r.city AS restaurant_city,
+         r.cuisine AS restaurant_cuisine
+       FROM orders o
+       JOIN restaurants r ON r.id = o.restaurant_id
+       WHERE o.id = $1
+         AND o.user_id = $2
+       LIMIT 1`,
+      [trimmedId, userId]
+    );
+
+    const order = orderRes.rows[0];
+    if (!order) {
+      return failLookup(
+        404,
+        "ORDER_NOT_FOUND",
+        "Order was not found for this user.",
+        "Verify the order_id and try again."
+      );
+    }
+
+    const itemsRes = await pool.query<OrderItemDetailRow>(
+      `SELECT
+         dish_id,
+         dish_name,
+         veg_type,
+         jain_friendly,
+         spice_level,
+         allergens,
+         unit_price_rs,
+         quantity,
+         line_total_rs
+       FROM order_items
+       WHERE order_id = $1
+       ORDER BY dish_name ASC, dish_id ASC`,
+      [order.id]
+    );
+
+    return {
+      ok: true,
+      data: toTrackedOrderView(order, itemsRes.rows, now),
+    };
+  } catch {
+    return failLookup(
+      500,
+      "TRACK_ORDER_ERROR",
+      "Could not load order status.",
+      "Retry track_order in a moment.",
+      true
+    );
+  }
+}
+
+/**
+ * Shared cancel_order implementation for API routes, MCP, and Genie.
+ * Runs in a transaction with a row lock on the order (FOR UPDATE OF o).
+ * Allows cancellation only in PLACED or ACCEPTED (before preparing_at).
+ */
+export async function cancelOrder(
+  userId: string,
+  orderId: string,
+  options?: { now?: Date }
+): Promise<OrderLookupResult> {
+  const trimmedId = (orderId ?? "").trim();
+  if (!UUID_PATTERN.test(trimmedId)) {
+    return failLookup(
+      400,
+      "INVALID_ORDER_ID",
+      "order_id must be a valid UUID.",
+      "Provide a valid order_id returned by place_order."
+    );
+  }
+
+  const now = options?.now ?? new Date();
+  const pool = getPool();
+  const client = await pool.connect();
+  let inTx = false;
+
+  try {
+    await client.query("BEGIN");
+    inTx = true;
+
+    const orderRes = await client.query<OrderDetailRow>(
+      `SELECT
+         o.id,
+         o.user_id,
+         o.restaurant_id,
+         o.preview_id,
+         o.delivery_address,
+         o.subtotal_rs,
+         o.delivery_fee_rs,
+         o.total_rs,
+         o.high_value_acknowledged,
+         o.eta_minutes,
+         o.placed_at,
+         o.accepted_at,
+         o.preparing_at,
+         o.out_for_delivery_at,
+         o.delivered_at,
+         o.cancelled_at,
+         o.cancelled_from_status,
+         r.name AS restaurant_name,
+         r.city AS restaurant_city,
+         r.cuisine AS restaurant_cuisine
+       FROM orders o
+       JOIN restaurants r ON r.id = o.restaurant_id
+       WHERE o.id = $1
+         AND o.user_id = $2
+       FOR UPDATE OF o`,
+      [trimmedId, userId]
+    );
+
+    const order = orderRes.rows[0];
+    if (!order) {
+      await client.query("ROLLBACK");
+      inTx = false;
+      return failLookup(
+        404,
+        "ORDER_NOT_FOUND",
+        "Order was not found for this user.",
+        "Verify the order_id and try again."
+      );
+    }
+
+    const currentStatus = computeOrderStatus(order, now);
+
+    if (currentStatus === "CANCELLED") {
+      await client.query("ROLLBACK");
+      inTx = false;
+      return failLookup(
+        409,
+        "ORDER_ALREADY_CANCELLED",
+        "This order has already been cancelled.",
+        "Use track_order to view the cancelled order details."
+      );
+    }
+
+    if (currentStatus !== "PLACED" && currentStatus !== "ACCEPTED") {
+      await client.query("ROLLBACK");
+      inTx = false;
+      return failLookup(
+        409,
+        "ORDER_CANNOT_CANCEL",
+        `Order cannot be cancelled in status ${currentStatus}. Cancellation is only allowed in PLACED or ACCEPTED (until ${order.preparing_at.toISOString()}).`,
+        "Use track_order to follow your order progress."
+      );
+    }
+
+    const updated = await client.query<{
+      cancelled_at: Date;
+      cancelled_from_status: "PLACED" | "ACCEPTED";
+    }>(
+      `UPDATE orders
+       SET cancelled_at = $3::timestamptz,
+           cancelled_from_status = $4
+       WHERE id = $1
+         AND user_id = $2
+         AND cancelled_at IS NULL
+       RETURNING cancelled_at, cancelled_from_status`,
+      [order.id, userId, now, currentStatus]
+    );
+
+    if (updated.rowCount !== 1) {
+      await client.query("ROLLBACK");
+      inTx = false;
+      return failLookup(
+        409,
+        "ORDER_ALREADY_CANCELLED",
+        "This order has already been cancelled.",
+        "Use track_order to view the cancelled order details."
+      );
+    }
+
+    const itemsRes = await client.query<OrderItemDetailRow>(
+      `SELECT
+         dish_id,
+         dish_name,
+         veg_type,
+         jain_friendly,
+         spice_level,
+         allergens,
+         unit_price_rs,
+         quantity,
+         line_total_rs
+       FROM order_items
+       WHERE order_id = $1
+       ORDER BY dish_name ASC, dish_id ASC`,
+      [order.id]
+    );
+
+    await client.query("COMMIT");
+    inTx = false;
+
+    const updatedOrder: OrderDetailRow = {
+      ...order,
+      cancelled_at: updated.rows[0].cancelled_at,
+      cancelled_from_status: updated.rows[0].cancelled_from_status,
+    };
+
+    return {
+      ok: true,
+      data: toTrackedOrderView(updatedOrder, itemsRes.rows, now),
+    };
+  } catch {
+    if (inTx) {
+      await client.query("ROLLBACK").catch(() => {});
+    }
+    return failLookup(
+      500,
+      "CANCEL_ORDER_ERROR",
+      "Could not cancel order.",
+      "Retry cancel_order in a moment or check track_order.",
       true
     );
   } finally {
