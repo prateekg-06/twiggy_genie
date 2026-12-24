@@ -1,8 +1,12 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { auth } from "@/lib/auth";
+import type { UserLocationInput } from "@/lib/eta";
+import { getProfileByUserId } from "@/lib/profile";
 import {
   restaurantSearchInputSchema,
   searchRestaurants,
 } from "@/lib/restaurants";
+import { resolveBearerToken } from "@/lib/tokens";
 
 function parseBooleanParam(
   raw: string | null,
@@ -30,6 +34,40 @@ function parseNumberParam(
 }
 
 export async function GET(request: NextRequest) {
+  let userLocation: UserLocationInput | null = null;
+
+  const authHeader = request.headers.get("authorization");
+  if (authHeader !== null) {
+    const resolved = await resolveBearerToken(authHeader);
+    if (!resolved.ok) {
+      return NextResponse.json(
+        { error: resolved.error },
+        { status: resolved.status }
+      );
+    }
+    const profile = await getProfileByUserId(resolved.user.id);
+    if (profile) {
+      userLocation = {
+        city: profile.city,
+        address_lat: profile.address_lat,
+        address_lng: profile.address_lng,
+      };
+    }
+  } else {
+    const session = await auth();
+    const userId = session?.user?.id;
+    if (userId) {
+      const profile = await getProfileByUserId(userId);
+      if (profile) {
+        userLocation = {
+          city: profile.city,
+          address_lat: profile.address_lat,
+          address_lng: profile.address_lng,
+        };
+      }
+    }
+  }
+
   const sp = request.nextUrl.searchParams;
 
   const veg = parseBooleanParam(sp.get("veg"), "veg");
@@ -55,6 +93,11 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: rating.error }, { status: 400 });
   }
 
+  const maxEta = parseNumberParam(sp.get("max_eta"), "max_eta");
+  if (!maxEta.ok) {
+    return NextResponse.json({ error: maxEta.error }, { status: 400 });
+  }
+
   const limit = parseNumberParam(sp.get("limit"), "limit");
   if (!limit.ok) {
     return NextResponse.json({ error: limit.error }, { status: 400 });
@@ -66,6 +109,7 @@ export async function GET(request: NextRequest) {
     veg: veg.value,
     price: price.value,
     rating: rating.value,
+    max_eta: maxEta.value,
     include_closed: includeClosed.value,
     limit: limit.value,
   };
@@ -77,7 +121,7 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    const result = await searchRestaurants(parsed.data);
+    const result = await searchRestaurants(parsed.data, userLocation);
     return NextResponse.json(result);
   } catch {
     return NextResponse.json(
