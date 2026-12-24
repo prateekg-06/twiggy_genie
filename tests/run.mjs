@@ -43,11 +43,15 @@ const libFiles = [
   "db.ts",
   "eta.ts",
   "safety.ts",
+  "profile.ts",
   "restaurants.ts",
   "menu.ts",
   "cart.ts",
   "preview.ts",
   "orders.ts",
+  "tokens.ts",
+  "genie-guard.ts",
+  "genie-tools.ts",
 ];
 
 for (const file of libFiles) {
@@ -71,6 +75,9 @@ fs.writeFileSync(
       typeRoots: [path.join(REPO, "node_modules", "@types")],
       baseUrl: tmpRoot,
       paths: {
+        "@modelcontextprotocol/sdk/client/*": [
+          path.join(REPO, "node_modules", "@modelcontextprotocol", "sdk", "dist", "cjs", "client", "*"),
+        ],
         "*": [path.join(REPO, "node_modules", "*")],
       },
       outDir: distDir,

@@ -62,6 +62,35 @@ export async function createTokenForUser(
 }
 
 /**
+ * Mints a short-lived MCP bearer token kept strictly server-side for a single Genie turn.
+ * Lifetime is clamped between 1 minute and 14 days to match DB constraints.
+ */
+export async function createShortLivedTokenForUser(
+  executor: Pool | PoolClient,
+  userId: string,
+  ttlMinutes = 10,
+  label = "genie-ephemeral"
+): Promise<{ token: string; tokenId: string; expiresAt: Date }> {
+  const clampedMinutes = Math.max(1, Math.min(14 * 24 * 60, Math.floor(ttlMinutes)));
+  const token = generateRawToken();
+  const tokenHash = hashToken(token);
+
+  const result = await executor.query<{ id: string; expires_at: Date }>(
+    `INSERT INTO tokens (user_id, token_hash, label, created_at, expires_at)
+     VALUES ($1, $2, $3, now(), now() + ($4::int * interval '1 minute'))
+     RETURNING id, expires_at`,
+    [userId, tokenHash, label, clampedMinutes]
+  );
+
+  const row = result.rows[0];
+  return {
+    token,
+    tokenId: row.id,
+    expiresAt: row.expires_at,
+  };
+}
+
+/**
  * Shared bearer token resolver for MCP and token-authenticated API routes.
  * Never logs or returns raw tokens or hashes.
  */

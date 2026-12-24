@@ -1,0 +1,261 @@
+import assert from "node:assert/strict";
+import crypto from "node:crypto";
+import { stepCountIs, streamText } from "ai";
+import { MockLanguageModelV4, simulateReadableStream } from "ai/test";
+
+function makeFinishUsage() {
+  return {
+    inputTokens: { total: 10, noCache: 10, cacheRead: 0, cacheWrite: 0 },
+    outputTokens: { total: 5, text: 5, reasoning: 0 },
+  };
+}
+
+function makeToolCallModel(calls) {
+  let step = 0;
+  return new MockLanguageModelV4({
+    doStream: async () => {
+      if (step < calls.length) {
+        const call = calls[step++];
+        return {
+          stream: simulateReadableStream({
+            chunks: [
+              {
+                type: "tool-call",
+                toolCallId: `tc-${step}`,
+                toolName: call.name,
+                input: JSON.stringify(call.args ?? {}),
+              },
+              {
+                type: "finish",
+                finishReason: { unified: "tool-calls", raw: "tool-calls" },
+                usage: makeFinishUsage(),
+              },
+            ],
+          }),
+        };
+      }
+      return {
+        stream: simulateReadableStream({
+          chunks: [
+            { type: "text-start", id: "t1" },
+            { type: "text-delta", id: "t1", delta: "Finished." },
+            { type: "text-end", id: "t1" },
+            {
+              type: "finish",
+              finishReason: { unified: "stop", raw: "stop" },
+              usage: makeFinishUsage(),
+            },
+          ],
+        }),
+      };
+    },
+  });
+}
+
+export async function run({ loadLib }) {
+  const genieGuard = loadLib("genie-guard");
+  const genieTools = loadLib("genie-tools");
+  const tokens = loadLib("tokens");
+  const db = loadLib("db");
+  const pool = db.getPool();
+
+  // 1. Default model reads GEMINI_MODEL with gemini-3.8-flash fallback
+  const prevModel = process.env.GEMINI_MODEL;
+  try {
+    delete process.env.GEMINI_MODEL;
+    assert.equal(genieGuard.getGeminiModelName(), "gemini-3.8-flash");
+    process.env.GEMINI_MODEL = "gemini-3.6-flash";
+    assert.equal(genieGuard.getGeminiModelName(), "gemini-3.6-flash");
+  } finally {
+    if (prevModel === undefined) delete process.env.GEMINI_MODEL;
+    else process.env.GEMINI_MODEL = prevModel;
+  }
+  console.log("  PASS: GEMINI_MODEL defaults to gemini-3.8-flash and respects override");
+
+  // 2. Only 3 allowed tools exposed
+  const dummyGuard = new genieGuard.GenieTurnGuard();
+  const toolSet = genieTools.createGuardedGenieTools(dummyGuard, async () => ({
+    isError: false,
+    payload: {},
+  }));
+  assert.deepEqual(Object.keys(toolSet).sort(), [
+    "get_menu",
+    "search_restaurants",
+    "view_cart",
+  ]);
+  console.log("  PASS: Genie exposes only search_restaurants, get_menu, and view_cart");
+
+  // 3. Max 8 tool calls per turn (fake model tries 10 distinct calls)
+  let capExecutions = 0;
+  const capGuard = new genieGuard.GenieTurnGuard();
+  const capTools = genieTools.createGuardedGenieTools(capGuard, async () => {
+    capExecutions += 1;
+    return { isError: false, payload: { total: 2, restaurants: [] } };
+  });
+  const capCalls = Array.from({ length: 10 }, (_, i) => ({
+    name: "search_restaurants",
+    args: { min_spice: 1, limit: i + 1 },
+  }));
+  const capStream = streamText({
+    model: makeToolCallModel(capCalls),
+    prompt: "find food",
+    tools: capTools,
+    stopWhen: [
+      stepCountIs(12),
+      () => capGuard.shouldStop(),
+    ],
+  });
+  await capStream.text;
+  // Also ensure a 9th direct call hits the guard cleanly
+  const extraCall = await capGuard.execute("view_cart", {}, async () => {
+    capExecutions += 1;
+    return { isError: false, payload: {} };
+  });
+  assert.equal(capExecutions, 8);
+  assert.equal(capGuard.toolCallCount, 8);
+  assert.equal(capGuard.stopReason, "max_tool_calls");
+  assert.equal(extraCall.isError, true);
+  assert.equal(extraCall.payload.error.code, "TURN_LIMIT_REACHED");
+  const capSummary = capGuard.buildStopSummary();
+  assert.ok(/Done:/i.test(capSummary) && /Not done:/i.test(capSummary) && /\?/.test(capSummary));
+  console.log("  PASS: 8 tool-call cap enforced with fake model; stop summary states done, not done, and one question");
+
+  // 4. 1 retry only if retryable
+  let retryExecutions = 0;
+  const retryGuard = new genieGuard.GenieTurnGuard();
+  const retryInvoke = async () => {
+    retryExecutions += 1;
+    return {
+      isError: true,
+      payload: {
+        error: {
+          code: "TEMP_ERROR",
+          message: "Temporary failure",
+          retryable: true,
+          next_step: "Retry once.",
+        },
+      },
+    };
+  };
+  const r1 = await retryGuard.execute("get_menu", { restaurant_id: "R001" }, retryInvoke);
+  const r2 = await retryGuard.execute("get_menu", { restaurant_id: "R001" }, retryInvoke);
+  const r3 = await retryGuard.execute("get_menu", { restaurant_id: "R001" }, retryInvoke);
+  assert.equal(retryExecutions, 2);
+  assert.equal(r1.isError, true);
+  assert.equal(r2.isError, true);
+  assert.equal(r3.isError, true);
+  assert.equal(r3.payload.error.code, "RETRY_LIMIT_REACHED");
+  assert.equal(retryGuard.stopReason, "max_retries");
+  console.log("  PASS: Retryable failure allows exactly 1 retry (2 total executions); 3rd blocked");
+
+  // 5. Never repeat identical failed non-retryable call
+  let nonRetryExecutions = 0;
+  const nonRetryGuard = new genieGuard.GenieTurnGuard();
+  const nonRetryInvoke = async () => {
+    nonRetryExecutions += 1;
+    return {
+      isError: true,
+      payload: {
+        error: {
+          code: "RESTAURANT_NOT_FOUND",
+          message: "Missing",
+          retryable: false,
+          next_step: "Ask user.",
+        },
+      },
+    };
+  };
+  const nr1 = await nonRetryGuard.execute("get_menu", { restaurant_id: "R999" }, nonRetryInvoke);
+  const nr2 = await nonRetryGuard.execute("get_menu", { restaurant_id: "R999" }, nonRetryInvoke);
+  assert.equal(nonRetryExecutions, 1);
+  assert.equal(nr1.isError, true);
+  assert.equal(nr2.isError, true);
+  assert.equal(nr2.payload.error.code, "DUPLICATE_FAILED_CALL");
+  console.log("  PASS: Identical failed non-retryable call is never repeated");
+
+  // 6. Stop after 2 empty searches
+  let emptyExecutions = 0;
+  const emptyGuard = new genieGuard.GenieTurnGuard();
+  const emptyTools = genieTools.createGuardedGenieTools(emptyGuard, async () => {
+    emptyExecutions += 1;
+    return { isError: false, payload: { total: 0, restaurants: [] } };
+  });
+  const emptyStream = streamText({
+    model: makeToolCallModel([
+      { name: "search_restaurants", args: { cuisine: "Martian" } },
+      { name: "search_restaurants", args: { cuisine: "Lunar" } },
+      { name: "search_restaurants", args: { cuisine: "Solar" } },
+    ]),
+    prompt: "find martian food",
+    tools: emptyTools,
+    stopWhen: [
+      stepCountIs(8),
+      () => emptyGuard.shouldStop(),
+    ],
+  });
+  await emptyStream.text;
+  assert.equal(emptyExecutions, 2);
+  assert.equal(emptyGuard.emptySearchCount, 2);
+  assert.equal(emptyGuard.stopReason, "max_empty_searches");
+  const emptySummary = emptyGuard.buildStopSummary();
+  assert.ok(/2 empty searches/i.test(emptySummary) && /\?/.test(emptySummary));
+  console.log("  PASS: Stops after 2 empty searches (3rd never executed) with summary and question");
+
+  // 7. Rate-limit error formatting & system prompt hygiene
+  const rlMsg = genieGuard.formatLlmErrorMessage(
+    Object.assign(new Error("RESOURCE_EXHAUSTED: 429 quota exceeded key=FAKE_SECRET"), {
+      statusCode: 429,
+    })
+  );
+  assert.ok(/rate-limited|429/i.test(rlMsg));
+  assert.ok(!rlMsg.includes("FAKE_SECRET"));
+
+  const sysPrompt = genieGuard.buildGenieSystemPrompt({
+    city: "Bengaluru",
+    address: null,
+    address_lat: null,
+    address_lng: null,
+    diet: "veg",
+    allergens: ["peanut"],
+    budget_rs: 400,
+    updated_at: new Date().toISOString(),
+  });
+  assert.ok(sysPrompt.includes("listed_allergens"));
+  assert.ok(/never describe any dish as allergy-safe/i.test(sysPrompt));
+  assert.ok(/one clarifying question/i.test(sysPrompt));
+  console.log("  PASS: Rate-limit formatter hides secrets; system prompt enforces rules");
+
+  // 8. Short-lived ephemeral token lifecycle (10-min expiry, hash only, revocable)
+  let userId = null;
+  try {
+    const uRes = await pool.query(
+      `INSERT INTO users (email, password_hash, is_eval) VALUES (NULL, NULL, TRUE) RETURNING id`
+    );
+    userId = uRes.rows[0].id;
+    const ephem = await tokens.createShortLivedTokenForUser(pool, userId, 10, "genie-test");
+    const expectedHash = crypto.createHash("sha256").update(ephem.token, "utf8").digest("hex");
+    const row = (
+      await pool.query(
+        "SELECT token_hash, created_at, expires_at, revoked_at FROM tokens WHERE id = $1",
+        [ephem.tokenId]
+      )
+    ).rows[0];
+    const lifetimeMin = (row.expires_at.getTime() - row.created_at.getTime()) / 60000;
+    assert.equal(row.token_hash, expectedHash);
+    assert.notEqual(row.token_hash, ephem.token);
+    assert.ok(lifetimeMin >= 9.9 && lifetimeMin <= 10.1, `Expected ~10 min, got ${lifetimeMin}`);
+    assert.equal(row.revoked_at, null);
+
+    const revoked = await tokens.revokeTokenByIdForUser(userId, ephem.tokenId);
+    assert.equal(revoked, true);
+    const afterRow = (
+      await pool.query("SELECT revoked_at FROM tokens WHERE id = $1", [ephem.tokenId])
+    ).rows[0];
+    assert.ok(afterRow.revoked_at !== null);
+    console.log("  PASS: Short-lived server token (~10 min, hash only) created and revoked cleanly");
+  } finally {
+    if (userId) {
+      await pool.query("DELETE FROM users WHERE id = $1", [userId]);
+    }
+  }
+}

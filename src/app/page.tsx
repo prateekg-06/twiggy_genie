@@ -12,6 +12,7 @@ export default async function HomePage() {
         <div style={{ display: "grid", gap: "0.75rem", justifyItems: "start" }}>
           <p style={{ margin: 0 }}>Signed in as {session.user.email}</p>
           <nav style={{ display: "flex", gap: "1rem", alignItems: "center" }}>
+            <Link href="/chat">Chat with Genie</Link>
             <Link href="/profile">Profile</Link>
             <LogoutButton />
           </nav>
