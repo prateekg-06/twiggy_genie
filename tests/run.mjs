@@ -46,6 +46,7 @@ const libFiles = [
   "restaurants.ts",
   "menu.ts",
   "cart.ts",
+  "preview.ts",
 ];
 
 for (const file of libFiles) {
