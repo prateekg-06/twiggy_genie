@@ -15,6 +15,7 @@ Deadline: 26 December 2026.
 - Web app: sign up, log in, profile (address, diet, allergens, optional budget), streaming chat, visible tool calls, live cart.
 
 ## Safety (in backend code, shared by MCP and Genie)
+- If a wrong answer could harm someone or spend their money, code or the user decides, not the AI.
 - Never add a dish with the user's allergen or one that breaks their diet. Block it.
 - Diets: veg, jain, eggetarian (veg and egg), nonveg.
 - Chat can add allergies but never remove profile ones. Reject allergen words that cannot be mapped.

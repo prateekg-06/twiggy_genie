@@ -10,6 +10,22 @@ Status is calculated from timestamps stored when an order is placed:
 - `OUT_FOR_DELIVERY`: `placed_at + max(2, slowest_item_prep_minutes)`
 - `DELIVERED`: `out_for_delivery_at + travel_minutes` (straight-line distance at `3 min/km`, rounded up)
 
+## MCP Inspector
+Mint a token first (replace the URL with `https://twiggy-genie-seven-pink.vercel.app` for live):
+```bash
+curl -s -X POST http://localhost:3000/api/eval/token \
+  -H "Content-Type: application/json" \
+  -d '{"city":"Bengaluru","diet":"veg","allergens":["peanut"],"budget":500}'
+```
+Then launch MCP Inspector:
+```bash
+npx @modelcontextprotocol/inspector
+```
+- **Local:** Transport = `Streamable HTTP`, URL = `http://localhost:3000/mcp`
+- **Live:** Transport = `Streamable HTTP`, URL = `https://twiggy-genie-seven-pink.vercel.app/mcp`
+- Set Authentication header: `Authorization: Bearer <YOUR_TOKEN>` (do not commit or share the token).
+- Click **Connect**, then **List Tools** (`search_restaurants`, `get_menu`).
+
 ## AI usage log
 - 2026-12-23: Used Antigravity (Gemini Helium) to verify `DATABASE_URL` connectivity with `select 1` via a temporary `pg` install outside the repo (deleted afterward); returned `1`. No tables created.
 - 2026-12-23: Used Antigravity (Gemini Helium) to add `pg`, write `db/migrations/001_initial_schema.sql` (11 tables including `rate_limits`, keys, checks, cart partial unique indexes, RLS enabled with 0 public policies), and apply it in one transaction against `DATABASE_URL`.
@@ -25,3 +41,4 @@ Status is calculated from timestamps stored when an order is placed:
 - 2026-12-24: Used Antigravity (Gemini Helium) to add `previewOrder` and shared `validateConfirmation` (`src/lib/preview.ts`), `POST /api/orders/preview`, and permanent `tests/preview.test.mjs` (no new packages); verified `typecheck`, `next build`, `npm test` (3 suites passed: empty cart, valid 5-min preview with slowest-item ETA, expiry, cross-user isolation, price/cart/version changes, Rs 2000 vs 2001 ack boundary, unsafe item after profile change), and HTTP smoke check.
 - 2026-12-24: Used Antigravity (Gemini Helium) to add transactional `placeOrder` and `computeOrderStatus` (`src/lib/orders.ts`), `POST /api/orders/place`, order status durations in `README.md`, and permanent `tests/place-order.test.mjs` (no new packages); caught and fixed Postgres `42P08` parameter typing (`$2::timestamptz`), then verified `typecheck`, `next build`, `npm test` (4 suites passed including simultaneous placements), and HTTP smoke check.
 - 2026-12-24: Used Antigravity (Gemini Helium) to add `trackOrder` and row-locked transactional `cancelOrder` (`src/lib/orders.ts`), `GET /api/orders/[id]`, `POST /api/orders/[id]/cancel`, `cancel_until`/`can_cancel` fields, and permanent `tests/track-cancel.test.mjs` (no new packages); verified `typecheck`, `next build`, `npm test` (5 suites passed), and HTTP smoke check.
+- 2026-12-24: Used Antigravity (Gemini Helium) to add the safety rule to `AGENTS.md`, install `@modelcontextprotocol/sdk` (`1.32.3`), add stateless Streamable HTTP MCP server at `/mcp` (`src/lib/mcp-server.ts`, `src/app/mcp/route.ts`) with only `search_restaurants` and `get_menu` enforcing profile city/diet/allergens in code and bearer-token auth via `resolveBearerToken`, add MCP Inspector steps to `README.md`, and add/pass permanent `tests/mcp.test.mjs` (`typecheck`, `next build`, `npm test`: 6 suites passed).
