@@ -2,6 +2,14 @@
 
 Live link: https://twiggy-genie-seven-pink.vercel.app
 
+## Order status durations
+Status is calculated from timestamps stored when an order is placed:
+- `PLACED`: `placed_at` (`+0 min`)
+- `ACCEPTED`: `placed_at + 1 min`
+- `PREPARING`: `placed_at + 2 min`
+- `OUT_FOR_DELIVERY`: `placed_at + max(2, slowest_item_prep_minutes)`
+- `DELIVERED`: `out_for_delivery_at + travel_minutes` (straight-line distance at `3 min/km`, rounded up)
+
 ## AI usage log
 - 2026-12-23: Used Antigravity (Gemini Helium) to verify `DATABASE_URL` connectivity with `select 1` via a temporary `pg` install outside the repo (deleted afterward); returned `1`. No tables created.
 - 2026-12-23: Used Antigravity (Gemini Helium) to add `pg`, write `db/migrations/001_initial_schema.sql` (11 tables including `rate_limits`, keys, checks, cart partial unique indexes, RLS enabled with 0 public policies), and apply it in one transaction against `DATABASE_URL`.
@@ -15,3 +23,4 @@ Live link: https://twiggy-genie-seven-pink.vercel.app
 - 2026-12-24: Used Antigravity (Gemini Helium) to extend `src/lib/safety.ts` with `evaluateOrderSafety`, `checkRestaurantOrderable`, `checkOpenHoursIst` (IST half-open `[open, close)` handling `18:00-02:00`, `ENFORCE_OPEN_HOURS` default true, injectable clock), structured `{code, message, retryable, next_step}` rejections, chat-allergy union helper, and `can_order`/`closed_reason` in search and menu plus `.env.example` (no new packages), and verify all rules and boundary times (`09:59`, `10:00`, `22:59`, `23:00`, `17:59`, `18:00`, `01:59`, `02:00` IST).
 - 2026-12-24: Used Antigravity (Gemini Helium) to add `src/lib/request-auth.ts`, transactional cart service (`src/lib/cart.ts` with user-row locking, `evaluateOrderSafety`, item rechecking on view, version bumping, preview cancellation, save/switch/restore), `/api/cart` and `/api/cart/items` routes, and permanent `tests/` suite with `npm test` (`tests/run.mjs`, `tests/safety.test.mjs`, `tests/cart.test.mjs`, no new packages); verified `typecheck`, `next build`, `npm test`, and HTTP route auth guards.
 - 2026-12-24: Used Antigravity (Gemini Helium) to add `previewOrder` and shared `validateConfirmation` (`src/lib/preview.ts`), `POST /api/orders/preview`, and permanent `tests/preview.test.mjs` (no new packages); verified `typecheck`, `next build`, `npm test` (3 suites passed: empty cart, valid 5-min preview with slowest-item ETA, expiry, cross-user isolation, price/cart/version changes, Rs 2000 vs 2001 ack boundary, unsafe item after profile change), and HTTP smoke check.
+- 2026-12-24: Used Antigravity (Gemini Helium) to add transactional `placeOrder` and `computeOrderStatus` (`src/lib/orders.ts`), `POST /api/orders/place`, order status durations in `README.md`, and permanent `tests/place-order.test.mjs` (no new packages); caught and fixed Postgres `42P08` parameter typing (`$2::timestamptz`), then verified `typecheck`, `next build`, `npm test` (4 suites passed including simultaneous placements), and HTTP smoke check.
