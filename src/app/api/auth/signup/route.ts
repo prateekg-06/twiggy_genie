@@ -2,6 +2,11 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getPool } from "@/lib/db";
 import { hashPassword } from "@/lib/password";
+import {
+  consumeRateLimit,
+  RATE_LIMITS,
+  rateLimitExceededResponse,
+} from "@/lib/rate-limit";
 
 const signupSchema = z.object({
   email: z.string().trim().toLowerCase().email("Enter a valid email address.").max(254),
@@ -21,6 +26,18 @@ interface CreatedUserRow {
 }
 
 export async function POST(request: Request) {
+  try {
+    const limit = await consumeRateLimit(request, RATE_LIMITS.signup);
+    if (!limit.allowed) {
+      return rateLimitExceededResponse(limit);
+    }
+  } catch {
+    return NextResponse.json(
+      { error: "Could not verify rate limit. Please try again." },
+      { status: 500 }
+    );
+  }
+
   let body: unknown;
   try {
     body = await request.json();
