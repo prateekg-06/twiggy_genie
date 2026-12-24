@@ -19,8 +19,10 @@ import {
 } from "@/lib/eta";
 import {
   checkDishSafety,
+  checkRestaurantOrderable,
   mergeAllergens,
   stricterDiet,
+  type ToolError,
   type VegType,
 } from "@/lib/safety";
 
@@ -81,6 +83,11 @@ export interface MenuUserContext {
   location: UserLocationInput;
 }
 
+export interface GetMenuOptions {
+  now?: Date;
+  enforceOpenHours?: boolean;
+}
+
 export interface MenuDishItem {
   dish_id: string;
   name: string;
@@ -103,9 +110,11 @@ export interface MenuRestaurantInfo {
   rating: number;
   open_hours: string;
   is_open: boolean;
+  open_by_hours: boolean;
   can_order: boolean;
   price_band: number;
   closed_reason: string | null;
+  rejection: ToolError | null;
 }
 
 export type GetMenuResult =
@@ -129,6 +138,10 @@ export type GetMenuResult =
         assumed_speed: string;
         travel_minutes_per_km: number;
         reference_point: Coordinates;
+      };
+      hours_meta: {
+        enforced: boolean;
+        ist_time: string;
       };
       dishes: MenuDishItem[];
       total: number;
@@ -182,7 +195,8 @@ function describeAppliedFilters(
 export async function getRestaurantMenu(
   restaurantId: string,
   input: MenuFilterInput,
-  userContext?: MenuUserContext | null
+  userContext?: MenuUserContext | null,
+  options?: GetMenuOptions
 ): Promise<GetMenuResult> {
   const trimmedId = restaurantId.trim();
   if (!trimmedId) return { found: false };
@@ -200,6 +214,20 @@ export async function getRestaurantMenu(
   if (!restaurant) {
     return { found: false };
   }
+
+  const orderable = checkRestaurantOrderable(
+    {
+      id: restaurant.id,
+      name: restaurant.name,
+      city: restaurant.city,
+      open_hours: restaurant.open_hours,
+      is_open: restaurant.is_open,
+    },
+    {
+      now: options?.now,
+      enforceOpenHours: options?.enforceOpenHours,
+    }
+  );
 
   const dishResult = await pool.query<DishRow>(
     `SELECT id, name, price, veg_type, jain_friendly, spice_level, allergens, prep_minutes, rating
@@ -281,11 +309,11 @@ export async function getRestaurantMenu(
       rating: Number(restaurant.rating),
       open_hours: restaurant.open_hours,
       is_open: restaurant.is_open,
-      can_order: restaurant.is_open,
+      open_by_hours: orderable.open_by_hours,
+      can_order: orderable.can_order,
       price_band: restaurant.price_band,
-      closed_reason: restaurant.is_open
-        ? null
-        : "Restaurant is currently closed and cannot take orders.",
+      closed_reason: orderable.closed_reason,
+      rejection: orderable.rejection,
     },
     applied_filters: {
       diet: effectiveDiet,
@@ -303,6 +331,10 @@ export async function getRestaurantMenu(
       assumed_speed: ASSUMED_SPEED_LABEL,
       travel_minutes_per_km: TRAVEL_MINUTES_PER_KM,
       reference_point: origin.coords,
+    },
+    hours_meta: {
+      enforced: orderable.open_hours_enforced,
+      ist_time: orderable.ist_time,
     },
     dishes,
     total: dishes.length,

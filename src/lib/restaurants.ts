@@ -11,6 +11,11 @@ import {
   type LocationSource,
   type UserLocationInput,
 } from "@/lib/eta";
+import {
+  checkRestaurantOrderable,
+  getIstTimeInfo,
+  isOpenHoursEnforced,
+} from "@/lib/safety";
 
 const CITY_LOOKUP = new Map<string, City>(
   CITIES.map((city) => [city.toLowerCase(), city])
@@ -71,6 +76,11 @@ export const restaurantSearchInputSchema = z.object({
 
 export type RestaurantSearchInput = z.output<typeof restaurantSearchInputSchema>;
 
+export interface RestaurantSearchOptions {
+  now?: Date;
+  enforceOpenHours?: boolean;
+}
+
 export interface RestaurantSearchItem {
   id: string;
   name: string;
@@ -81,7 +91,9 @@ export interface RestaurantSearchItem {
   rating: number;
   open_hours: string;
   is_open: boolean;
+  open_by_hours: boolean;
   can_order: boolean;
+  closed_reason: string | null;
   price_band: number;
   has_veg_dish: boolean;
   min_prep_minutes: number | null;
@@ -111,6 +123,10 @@ export interface RestaurantSearchResult {
     travel_minutes_per_km: number;
     reference_point: Coordinates | null;
   };
+  hours_meta: {
+    enforced: boolean;
+    ist_time: string;
+  };
   empty_reason: string | null;
 }
 
@@ -129,7 +145,7 @@ interface RestaurantRow {
   min_prep_minutes: number | null;
 }
 
-function describeFilters(input: RestaurantSearchInput): string {
+function describeFilters(input: RestaurantSearchInput, istTime: string): string {
   const parts: string[] = [];
   if (input.city) parts.push(`city="${input.city}"`);
   if (input.cuisine) parts.push(`cuisine="${input.cuisine}"`);
@@ -137,14 +153,14 @@ function describeFilters(input: RestaurantSearchInput): string {
   if (input.price !== undefined) parts.push(`price_band<=${input.price}`);
   if (input.rating !== undefined) parts.push(`rating>=${input.rating}`);
   if (input.max_eta !== undefined) parts.push(`max_eta<=${input.max_eta}`);
-  if (!input.include_closed) parts.push("is_open=true");
+  if (!input.include_closed) parts.push(`open_now(${istTime} IST)`);
   return parts.length > 0 ? parts.join(", ") : "no filters";
 }
 
-function buildWhereClause(
-  input: RestaurantSearchInput,
-  includeClosedOverride: boolean
-): { whereSql: string; params: unknown[] } {
+function buildWhereClause(input: RestaurantSearchInput): {
+  whereSql: string;
+  params: unknown[];
+} {
   const clauses: string[] = [];
   const params: unknown[] = [];
 
@@ -175,10 +191,6 @@ function buildWhereClause(
     clauses.push(`r.rating >= $${params.length}`);
   }
 
-  if (!includeClosedOverride) {
-    clauses.push(`r.is_open = TRUE`);
-  }
-
   return {
     whereSql: clauses.length > 0 ? `WHERE ${clauses.join(" AND ")}` : "",
     params,
@@ -187,9 +199,21 @@ function buildWhereClause(
 
 function enrichRow(
   row: RestaurantRow,
-  userLocation: UserLocationInput | null | undefined
+  userLocation: UserLocationInput | null | undefined,
+  now: Date,
+  enforceOpenHours: boolean
 ): RestaurantSearchItem {
   const origin = resolveEtaLocation(userLocation, row.city);
+  const orderable = checkRestaurantOrderable(
+    {
+      id: row.id,
+      name: row.name,
+      city: row.city,
+      open_hours: row.open_hours,
+      is_open: row.is_open,
+    },
+    { now, enforceOpenHours }
+  );
 
   if (row.min_prep_minutes === null) {
     return {
@@ -202,7 +226,9 @@ function enrichRow(
       rating: Number(row.rating),
       open_hours: row.open_hours,
       is_open: row.is_open,
-      can_order: row.is_open,
+      open_by_hours: orderable.open_by_hours,
+      can_order: orderable.can_order,
+      closed_reason: orderable.closed_reason,
       price_band: row.price_band,
       has_veg_dish: row.has_veg_dish,
       min_prep_minutes: null,
@@ -230,7 +256,9 @@ function enrichRow(
     rating: Number(row.rating),
     open_hours: row.open_hours,
     is_open: row.is_open,
-    can_order: row.is_open,
+    open_by_hours: orderable.open_by_hours,
+    can_order: orderable.can_order,
+    closed_reason: orderable.closed_reason,
     price_band: row.price_band,
     has_veg_dish: row.has_veg_dish,
     min_prep_minutes: eta.prep_minutes,
@@ -248,10 +276,15 @@ function enrichRow(
  */
 export async function searchRestaurants(
   input: RestaurantSearchInput,
-  userLocation?: UserLocationInput | null
+  userLocation?: UserLocationInput | null,
+  options?: RestaurantSearchOptions
 ): Promise<RestaurantSearchResult> {
+  const now = options?.now ?? new Date();
+  const enforceOpenHours = options?.enforceOpenHours ?? isOpenHoursEnforced();
+  const { label: istTime } = getIstTimeInfo(now);
+
   const pool = getPool();
-  const { whereSql, params } = buildWhereClause(input, input.include_closed);
+  const { whereSql, params } = buildWhereClause(input);
 
   const rowsResult = await pool.query<RestaurantRow>(
     `SELECT
@@ -282,13 +315,27 @@ export async function searchRestaurants(
     params
   );
 
-  const enrichedAll = rowsResult.rows.map((row) => enrichRow(row, userLocation));
-  const filtered =
+  const enrichedAll = rowsResult.rows.map((row) =>
+    enrichRow(row, userLocation, now, enforceOpenHours)
+  );
+  // Show orderable restaurants first when closed restaurants are included.
+  enrichedAll.sort((a, b) => {
+    if (a.can_order !== b.can_order) return a.can_order ? -1 : 1;
+    if (a.rating !== b.rating) return b.rating - a.rating;
+    return a.id.localeCompare(b.id);
+  });
+
+  const matchingEta =
     input.max_eta !== undefined
       ? enrichedAll.filter(
           (item) => item.eta_minutes !== null && item.eta_minutes <= input.max_eta!
         )
       : enrichedAll;
+
+  const openMatchingBase = enrichedAll.filter((item) => item.can_order);
+  const filtered = input.include_closed
+    ? matchingEta
+    : matchingEta.filter((item) => item.can_order);
 
   const total = filtered.length;
   const restaurants = filtered.slice(0, input.limit);
@@ -316,55 +363,28 @@ export async function searchRestaurants(
 
   let emptyReason: string | null = null;
   if (total === 0) {
-    const filterSummary = describeFilters(input);
-    const fastestAvailable = enrichedAll
+    const filterSummary = describeFilters(input, istTime);
+    const fastestAvailable = openMatchingBase
       .map((item) => item.eta_minutes)
       .filter((v): v is number => v !== null)
       .sort((a, b) => a - b)[0];
 
-    if (input.max_eta !== undefined && enrichedAll.length > 0 && fastestAvailable !== undefined) {
+    if (
+      input.max_eta !== undefined &&
+      openMatchingBase.length > 0 &&
+      fastestAvailable !== undefined
+    ) {
       emptyReason = `No restaurants matched ${filterSummary}. Fastest matching open restaurant ETA is ${fastestAvailable} min (assumed ${ASSUMED_SPEED_LABEL}).`;
-    } else if (!input.include_closed) {
-      const closedCheck = buildWhereClause(input, true);
-      const closedRes = await pool.query<RestaurantRow>(
-        `SELECT
-           r.id,
-           r.name,
-           r.city,
-           r.cuisine,
-           r.lat,
-           r.lng,
-           r.rating,
-           r.open_hours,
-           r.is_open,
-           r.price_band,
-           EXISTS (
-             SELECT 1
-             FROM dishes d
-             WHERE d.restaurant_id = r.id
-               AND d.veg_type = 'veg'
-           ) AS has_veg_dish,
-           (
-             SELECT MIN(d.prep_minutes)::int
-             FROM dishes d
-             WHERE d.restaurant_id = r.id
-           ) AS min_prep_minutes
-         FROM restaurants r
-         ${closedCheck.whereSql}`,
-        closedCheck.params
-      );
-      const closedEnriched = closedRes.rows
-        .map((row) => enrichRow(row, userLocation))
-        .filter((item) =>
-          input.max_eta !== undefined
-            ? item.eta_minutes !== null && item.eta_minutes <= input.max_eta!
-            : true
-        );
-      if (closedEnriched.length > 0) {
-        emptyReason = `No open restaurants matched ${filterSummary}. ${closedEnriched.length} matching restaurant(s) are currently closed and cannot take orders.`;
-      } else {
-        emptyReason = `No restaurants matched ${filterSummary}.`;
-      }
+    } else if (!input.include_closed && matchingEta.length > 0) {
+      const closedByFlag = matchingEta.filter((item) => !item.is_open).length;
+      const closedByHours = matchingEta.filter(
+        (item) => item.is_open && !item.open_by_hours
+      ).length;
+      const parts: string[] = [];
+      if (closedByFlag > 0) parts.push(`${closedByFlag} marked closed`);
+      if (closedByHours > 0)
+        parts.push(`${closedByHours} outside opening hours at ${istTime} IST`);
+      emptyReason = `No open restaurants matched ${filterSummary}. ${matchingEta.length} matching restaurant(s) cannot take orders (${parts.join(", ")}).`;
     } else {
       emptyReason = `No restaurants matched ${filterSummary}.`;
     }
@@ -388,6 +408,10 @@ export async function searchRestaurants(
       assumed_speed: ASSUMED_SPEED_LABEL,
       travel_minutes_per_km: TRAVEL_MINUTES_PER_KM,
       reference_point: etaMetaPoint,
+    },
+    hours_meta: {
+      enforced: enforceOpenHours,
+      ist_time: istTime,
     },
     empty_reason: emptyReason,
   };
