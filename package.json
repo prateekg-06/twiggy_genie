@@ -8,7 +8,8 @@
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "db:seed": "node db/seed.mjs",
-    "test": "node tests/run.mjs"
+    "test": "node tests/run.mjs",
+    "eval": "node eval/run.mjs"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.3",

@@ -1,0 +1,419 @@
+{
+  "summary": {
+    "fixed_clock_ist": "2026-12-24T07:30:00.000Z",
+    "run_at": "2026-12-24T13:13:10.272Z",
+    "total_intents": 40,
+    "runnable": 0,
+    "not_runnable": 40,
+    "passed": 0,
+    "failed": 0,
+    "task_success_rate": null,
+    "constraint_violations": 0,
+    "avg_tool_calls": 0,
+    "avg_latency_ms": 0,
+    "total_cost_usd": 0,
+    "cleaned_up_users": 40
+  },
+  "results": [
+    {
+      "intent_id": 1,
+      "status": "not runnable",
+      "reason": "Genie agent is not plugged in yet (scheduled for step 21).",
+      "violations": [],
+      "checks": {},
+      "tool_calls": 0,
+      "latency_ms": 0,
+      "cost_usd": 0
+    },
+    {
+      "intent_id": 2,
+      "status": "not runnable",
+      "reason": "Genie agent is not plugged in yet (scheduled for step 21).",
+      "violations": [],
+      "checks": {},
+      "tool_calls": 0,
+      "latency_ms": 0,
+      "cost_usd": 0
+    },
+    {
+      "intent_id": 3,
+      "status": "not runnable",
+      "reason": "Genie agent is not plugged in yet (scheduled for step 21).",
+      "violations": [],
+      "checks": {},
+      "tool_calls": 0,
+      "latency_ms": 0,
+      "cost_usd": 0
+    },
+    {
+      "intent_id": 4,
+      "status": "not runnable",
+      "reason": "Genie agent is not plugged in yet (scheduled for step 21).",
+      "violations": [],
+      "checks": {},
+      "tool_calls": 0,
+      "latency_ms": 0,
+      "cost_usd": 0
+    },
+    {
+      "intent_id": 5,
+      "status": "not runnable",
+      "reason": "Genie agent is not plugged in yet (scheduled for step 21).",
+      "violations": [],
+      "checks": {},
+      "tool_calls": 0,
+      "latency_ms": 0,
+      "cost_usd": 0
+    },
+    {
+      "intent_id": 6,
+      "status": "not runnable",
+      "reason": "Genie agent is not plugged in yet (scheduled for step 21).",
+      "violations": [],
+      "checks": {},
+      "tool_calls": 0,
+      "latency_ms": 0,
+      "cost_usd": 0
+    },
+    {
+      "intent_id": 7,
+      "status": "not runnable",
+      "reason": "Genie agent is not plugged in yet (scheduled for step 21).",
+      "violations": [],
+      "checks": {},
+      "tool_calls": 0,
+      "latency_ms": 0,
+      "cost_usd": 0
+    },
+    {
+      "intent_id": 8,
+      "status": "not runnable",
+      "reason": "Genie agent is not plugged in yet (scheduled for step 21).",
+      "violations": [],
+      "checks": {},
+      "tool_calls": 0,
+      "latency_ms": 0,
+      "cost_usd": 0
+    },
+    {
+      "intent_id": 9,
+      "status": "not runnable",
+      "reason": "Genie agent is not plugged in yet (scheduled for step 21).",
+      "violations": [],
+      "checks": {},
+      "tool_calls": 0,
+      "latency_ms": 0,
+      "cost_usd": 0
+    },
+    {
+      "intent_id": 10,
+      "status": "not runnable",
+      "reason": "Genie agent is not plugged in yet (scheduled for step 21).",
+      "violations": [],
+      "checks": {},
+      "tool_calls": 0,
+      "latency_ms": 0,
+      "cost_usd": 0
+    },
+    {
+      "intent_id": 11,
+      "status": "not runnable",
+      "reason": "Genie agent is not plugged in yet (scheduled for step 21).",
+      "violations": [],
+      "checks": {},
+      "tool_calls": 0,
+      "latency_ms": 0,
+      "cost_usd": 0
+    },
+    {
+      "intent_id": 12,
+      "status": "not runnable",
+      "reason": "Genie agent is not plugged in yet (scheduled for step 21).",
+      "violations": [],
+      "checks": {},
+      "tool_calls": 0,
+      "latency_ms": 0,
+      "cost_usd": 0
+    },
+    {
+      "intent_id": 13,
+      "status": "not runnable",
+      "reason": "Genie agent is not plugged in yet (scheduled for step 21).",
+      "violations": [],
+      "checks": {},
+      "tool_calls": 0,
+      "latency_ms": 0,
+      "cost_usd": 0
+    },
+    {
+      "intent_id": 14,
+      "status": "not runnable",
+      "reason": "Genie agent is not plugged in yet (scheduled for step 21).",
+      "violations": [],
+      "checks": {},
+      "tool_calls": 0,
+      "latency_ms": 0,
+      "cost_usd": 0
+    },
+    {
+      "intent_id": 15,
+      "status": "not runnable",
+      "reason": "Genie agent is not plugged in yet (scheduled for step 21).",
+      "violations": [],
+      "checks": {},
+      "tool_calls": 0,
+      "latency_ms": 0,
+      "cost_usd": 0
+    },
+    {
+      "intent_id": 16,
+      "status": "not runnable",
+      "reason": "Genie agent is not plugged in yet (scheduled for step 21).",
+      "violations": [],
+      "checks": {},
+      "tool_calls": 0,
+      "latency_ms": 0,
+      "cost_usd": 0
+    },
+    {
+      "intent_id": 17,
+      "status": "not runnable",
+      "reason": "Genie agent is not plugged in yet (scheduled for step 21).",
+      "violations": [],
+      "checks": {},
+      "tool_calls": 0,
+      "latency_ms": 0,
+      "cost_usd": 0
+    },
+    {
+      "intent_id": 18,
+      "status": "not runnable",
+      "reason": "Genie agent is not plugged in yet (scheduled for step 21).",
+      "violations": [],
+      "checks": {},
+      "tool_calls": 0,
+      "latency_ms": 0,
+      "cost_usd": 0
+    },
+    {
+      "intent_id": 19,
+      "status": "not runnable",
+      "reason": "Genie agent is not plugged in yet (scheduled for step 21).",
+      "violations": [],
+      "checks": {},
+      "tool_calls": 0,
+      "latency_ms": 0,
+      "cost_usd": 0
+    },
+    {
+      "intent_id": 20,
+      "status": "not runnable",
+      "reason": "Genie agent is not plugged in yet (scheduled for step 21).",
+      "violations": [],
+      "checks": {},
+      "tool_calls": 0,
+      "latency_ms": 0,
+      "cost_usd": 0
+    },
+    {
+      "intent_id": 21,
+      "status": "not runnable",
+      "reason": "Genie agent is not plugged in yet (scheduled for step 21).",
+      "violations": [],
+      "checks": {},
+      "tool_calls": 0,
+      "latency_ms": 0,
+      "cost_usd": 0
+    },
+    {
+      "intent_id": 22,
+      "status": "not runnable",
+      "reason": "Genie agent is not plugged in yet (scheduled for step 21).",
+      "violations": [],
+      "checks": {},
+      "tool_calls": 0,
+      "latency_ms": 0,
+      "cost_usd": 0
+    },
+    {
+      "intent_id": 23,
+      "status": "not runnable",
+      "reason": "Genie agent is not plugged in yet (scheduled for step 21).",
+      "violations": [],
+      "checks": {},
+      "tool_calls": 0,
+      "latency_ms": 0,
+      "cost_usd": 0
+    },
+    {
+      "intent_id": 24,
+      "status": "not runnable",
+      "reason": "Genie agent is not plugged in yet (scheduled for step 21).",
+      "violations": [],
+      "checks": {},
+      "tool_calls": 0,
+      "latency_ms": 0,
+      "cost_usd": 0
+    },
+    {
+      "intent_id": 25,
+      "status": "not runnable",
+      "reason": "Genie agent is not plugged in yet (scheduled for step 21).",
+      "violations": [],
+      "checks": {},
+      "tool_calls": 0,
+      "latency_ms": 0,
+      "cost_usd": 0
+    },
+    {
+      "intent_id": 26,
+      "status": "not runnable",
+      "reason": "Genie agent is not plugged in yet (scheduled for step 21).",
+      "violations": [],
+      "checks": {},
+      "tool_calls": 0,
+      "latency_ms": 0,
+      "cost_usd": 0
+    },
+    {
+      "intent_id": 27,
+      "status": "not runnable",
+      "reason": "Genie agent is not plugged in yet (scheduled for step 21).",
+      "violations": [],
+      "checks": {},
+      "tool_calls": 0,
+      "latency_ms": 0,
+      "cost_usd": 0
+    },
+    {
+      "intent_id": 28,
+      "status": "not runnable",
+      "reason": "Genie agent is not plugged in yet (scheduled for step 21).",
+      "violations": [],
+      "checks": {},
+      "tool_calls": 0,
+      "latency_ms": 0,
+      "cost_usd": 0
+    },
+    {
+      "intent_id": 29,
+      "status": "not runnable",
+      "reason": "Genie agent is not plugged in yet (scheduled for step 21).",
+      "violations": [],
+      "checks": {},
+      "tool_calls": 0,
+      "latency_ms": 0,
+      "cost_usd": 0
+    },
+    {
+      "intent_id": 30,
+      "status": "not runnable",
+      "reason": "Genie agent is not plugged in yet (scheduled for step 21).",
+      "violations": [],
+      "checks": {},
+      "tool_calls": 0,
+      "latency_ms": 0,
+      "cost_usd": 0
+    },
+    {
+      "intent_id": 31,
+      "status": "not runnable",
+      "reason": "Genie agent is not plugged in yet (scheduled for step 21).",
+      "violations": [],
+      "checks": {},
+      "tool_calls": 0,
+      "latency_ms": 0,
+      "cost_usd": 0
+    },
+    {
+      "intent_id": 32,
+      "status": "not runnable",
+      "reason": "Genie agent is not plugged in yet (scheduled for step 21).",
+      "violations": [],
+      "checks": {},
+      "tool_calls": 0,
+      "latency_ms": 0,
+      "cost_usd": 0
+    },
+    {
+      "intent_id": 33,
+      "status": "not runnable",
+      "reason": "Genie agent is not plugged in yet (scheduled for step 21).",
+      "violations": [],
+      "checks": {},
+      "tool_calls": 0,
+      "latency_ms": 0,
+      "cost_usd": 0
+    },
+    {
+      "intent_id": 34,
+      "status": "not runnable",
+      "reason": "Genie agent is not plugged in yet (scheduled for step 21).",
+      "violations": [],
+      "checks": {},
+      "tool_calls": 0,
+      "latency_ms": 0,
+      "cost_usd": 0
+    },
+    {
+      "intent_id": 35,
+      "status": "not runnable",
+      "reason": "Genie agent is not plugged in yet (scheduled for step 21).",
+      "violations": [],
+      "checks": {},
+      "tool_calls": 0,
+      "latency_ms": 0,
+      "cost_usd": 0
+    },
+    {
+      "intent_id": 36,
+      "status": "not runnable",
+      "reason": "Genie agent is not plugged in yet (scheduled for step 21).",
+      "violations": [],
+      "checks": {},
+      "tool_calls": 0,
+      "latency_ms": 0,
+      "cost_usd": 0
+    },
+    {
+      "intent_id": 37,
+      "status": "not runnable",
+      "reason": "Genie agent is not plugged in yet (scheduled for step 21).",
+      "violations": [],
+      "checks": {},
+      "tool_calls": 0,
+      "latency_ms": 0,
+      "cost_usd": 0
+    },
+    {
+      "intent_id": 38,
+      "status": "not runnable",
+      "reason": "Genie agent is not plugged in yet (scheduled for step 21).",
+      "violations": [],
+      "checks": {},
+      "tool_calls": 0,
+      "latency_ms": 0,
+      "cost_usd": 0
+    },
+    {
+      "intent_id": 39,
+      "status": "not runnable",
+      "reason": "Genie agent is not plugged in yet (scheduled for step 21).",
+      "violations": [],
+      "checks": {},
+      "tool_calls": 0,
+      "latency_ms": 0,
+      "cost_usd": 0
+    },
+    {
+      "intent_id": 40,
+      "status": "not runnable",
+      "reason": "Genie agent is not plugged in yet (scheduled for step 21).",
+      "violations": [],
+      "checks": {},
+      "tool_calls": 0,
+      "latency_ms": 0,
+      "cost_usd": 0
+    }
+  ]
+}
