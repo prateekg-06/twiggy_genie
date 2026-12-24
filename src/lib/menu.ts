@@ -341,3 +341,113 @@ export async function getRestaurantMenu(
     empty_reason: emptyReason,
   };
 }
+
+interface BatchedDishRow extends DishRow {
+  restaurant_id: string;
+}
+
+/**
+ * Batched dish filter for search_restaurants so all candidate restaurants are checked
+ * in a single SQL query instead of one menu query per restaurant.
+ * Always enforces profile diet and allergens; request filters can only make them stricter.
+ */
+export async function getFilteredDishesByRestaurants(
+  restaurants: ReadonlyArray<{
+    id: string;
+    city: City;
+    lat: number;
+    lng: number;
+  }>,
+  input: MenuFilterInput,
+  userContext?: MenuUserContext | null
+): Promise<Map<string, MenuDishItem[]>> {
+  const resultMap = new Map<string, MenuDishItem[]>();
+  if (restaurants.length === 0) return resultMap;
+
+  const restById = new Map(restaurants.map((r) => [r.id, r]));
+  const ids = restaurants.map((r) => r.id);
+
+  const pool = getPool();
+  const dishResult = await pool.query<BatchedDishRow>(
+    `SELECT restaurant_id, id, name, price, veg_type, jain_friendly, spice_level, allergens, prep_minutes, rating
+     FROM dishes
+     WHERE restaurant_id = ANY($1::text[])
+     ORDER BY restaurant_id ASC, name ASC, id ASC`,
+    [ids]
+  );
+
+  const profileDiet = userContext?.diet ?? null;
+  const profileAllergens = userContext?.allergens
+    ? [...userContext.allergens].sort()
+    : [];
+  const effectiveDiet = stricterDiet(profileDiet, input.diet ?? null);
+  const effectiveAllergens = mergeAllergens(
+    profileAllergens,
+    input.exclude_allergens
+  );
+
+  const originCache = new Map<string, ReturnType<typeof resolveEtaLocation>>();
+
+  for (const row of dishResult.rows) {
+    const rest = restById.get(row.restaurant_id);
+    if (!rest) continue;
+
+    const listedAllergens = row.allergens ?? [];
+    const safety = checkDishSafety(
+      {
+        name: row.name,
+        veg_type: row.veg_type,
+        jain_friendly: row.jain_friendly,
+        allergens: listedAllergens,
+      },
+      {
+        diet: effectiveDiet,
+        allergens: effectiveAllergens,
+      }
+    );
+    if (!safety.allowed) continue;
+
+    if (input.min_spice !== undefined && row.spice_level < input.min_spice) {
+      continue;
+    }
+    if (input.max_price !== undefined && row.price > input.max_price) {
+      continue;
+    }
+
+    let origin = originCache.get(rest.city);
+    if (!origin) {
+      origin = resolveEtaLocation(userContext?.location ?? null, rest.city);
+      originCache.set(rest.city, origin);
+    }
+
+    const eta = calculateEta(
+      row.prep_minutes,
+      { lat: rest.lat, lng: rest.lng },
+      origin
+    );
+    if (input.max_eta !== undefined && eta.eta_minutes > input.max_eta) {
+      continue;
+    }
+
+    let list = resultMap.get(row.restaurant_id);
+    if (!list) {
+      list = [];
+      resultMap.set(row.restaurant_id, list);
+    }
+    list.push({
+      dish_id: row.id,
+      name: row.name,
+      price: row.price,
+      veg_type: row.veg_type,
+      jain_friendly: row.jain_friendly,
+      spice_level: row.spice_level,
+      allergens: listedAllergens,
+      prep_minutes: row.prep_minutes,
+      rating: Number(row.rating),
+      eta_minutes: eta.eta_minutes,
+      warnings: safety.warnings,
+    });
+  }
+
+  return resultMap;
+}

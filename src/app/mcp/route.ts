@@ -44,7 +44,7 @@ async function authenticateMcpRequest(request: Request) {
     };
   }
 
-  return { ok: true as const, profile };
+  return { ok: true as const, userId: resolved.user.id, profile };
 }
 
 export async function POST(request: Request) {
@@ -53,7 +53,7 @@ export async function POST(request: Request) {
     return authResult.response;
   }
 
-  const server = createTwiggyMcpServer(authResult.profile);
+  const server = createTwiggyMcpServer(authResult.userId, authResult.profile);
   const transport = new WebStandardStreamableHTTPServerTransport({
     sessionIdGenerator: undefined,
     enableJsonResponse: true,
