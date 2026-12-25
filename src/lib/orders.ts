@@ -340,11 +340,13 @@ export async function placeOrder(
       );
     }
 
-    // 5. Mark preview used (and high_value_ack_at when applicable).
+    // 5. Mark preview used (and high_value_ack_at / confirm_stage / first_confirmed_at atomically).
     await client.query(
       `UPDATE previews
        SET used_at = $2::timestamptz,
-           high_value_ack_at = CASE WHEN requires_high_value_ack THEN $2::timestamptz ELSE NULL END
+           first_confirmed_at = COALESCE(first_confirmed_at, $2::timestamptz),
+           confirm_stage = 'confirmed',
+           high_value_ack_at = CASE WHEN requires_high_value_ack THEN COALESCE(high_value_ack_at, $2::timestamptz) ELSE NULL END
        WHERE id = $1
          AND user_id = $3
          AND used_at IS NULL`,
