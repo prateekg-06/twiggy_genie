@@ -2,6 +2,21 @@
 
 Live link: https://twiggy-genie-seven-pink.vercel.app
 
+## Test login for judges
+Use this dedicated demo account (sample data only, not a personal login):
+- **Email:** `judge@twiggy-genie.example`
+- **Password:** `TwiggyJudge2026!`
+- **Profile:** Bengaluru, `veg`, allergen `peanut`, budget `Rs 500`, address `MG Road, Bengaluru`
+
+## How to get an eval token
+Call `POST /api/eval/token` (`budget` is optional). Replace the URL with `http://localhost:3000` for local testing:
+```bash
+curl -s -X POST https://twiggy-genie-seven-pink.vercel.app/api/eval/token \
+  -H "Content-Type: application/json" \
+  -d '{"city":"Bengaluru","diet":"veg","allergens":["peanut"],"budget":500}'
+```
+Returns `{"token":"..."}` (14-day expiry, stored hashed, revocable via `POST /api/tokens/revoke`).
+
 ## Order status durations
 Status is calculated from timestamps stored when an order is placed:
 - `PLACED`: `placed_at` (`+0 min`)
@@ -50,3 +65,4 @@ npx @modelcontextprotocol/inspector
 - 2026-12-25: Used Antigravity (Gemini Helium) to apply approved migration `002_preview_confirmations.sql` (confirm stage + distinct message hashes on `previews`) alongside updating `src/lib/orders.ts` (committed & pushed first as `6640554`), then add `add_to_cart`, `preview_order`, `place_order`, `track_order`, and `cancel_order` to Genie with Postgres-backed confirmation gating (`src/lib/genie-confirm.ts`: stops after preview with deterministic summary, rejects `"no"`/questions/changes/same-turn/expired/changed-cart/REST-or-MCP previews, requires separate second confirmation above Rs 2000), plug Genie into `eval/run.mjs` (`--agent=genie`, not all 40 run), and add permanent `tests/genie-ordering.test.mjs` (plus updated `genie.test.mjs` & `place-order.test.mjs`). Fixed a `listed_allergens` mismatch caught by real E2E testing, then verified `typecheck`, `next build`, `npm test` (`9/9` passed), and real local `POST /api/chat` ordering timings (`add_to_cart`+`preview_order` 11.5s, `"yes"`→`place_order` 8.3s, both well within the 25s timeout).
 - 2026-12-25: Used Antigravity (Gemini Helium) to fix post-cancel `"yes"`/`503` handling (no new packages): added a code-only reply when `"yes"`/`"no"` arrives with no pending preview, added one-shot `503`/overload fallback via `GEMINI_FALLBACK_MODEL` (default `gemini-3.1-flash-lite`, updated `.env.example`) gated so it never retries after `add_to_cart`/`preview_order`/`place_order`/`cancel_order` runs, added code-generated order ID + status recovery if `place_order` succeeds before a model failure, removed bare `"ok"`/`"okay"` from explicit affirmatives, and added permanent `tests/genie-fixes.test.mjs` (`typecheck`, `next build`, `npm test`: `10/10` passed).
 - 2026-12-25: Used Antigravity (Gemini Helium) to add the mobile-friendly `/chat` tool-call trace (tool name, `running`/`done`/`refused` with reason, server-emitted `data-tool-timing` duration, scrubbed of descriptions/tokens/keys via `src/lib/chat-ui-helpers.ts`), live server-backed cart panel (`GET /api/cart`, auto-refreshed after every cart/order action and turn, showing items, quantities, prices, total, warnings, and saved carts), and live latest-order status card (`GET /api/orders/[id]` polling + 1s `cancel_until` countdown + Cancel button wired to `POST /api/orders/[id]/cancel` only while cancelling is allowed), plus permanent `tests/chat-ui-helpers.test.mjs` (`typecheck`, `next build`, `npm test`: `11/11` passed; no new packages).
+- 2026-12-25: Used Antigravity (Gemini Helium) to test multi-turn prompts (`"make it two"`, `"swap the paneer for something less spicy"`, `"something nice"`, `"the second one"`) with real Genie and fix the reproduced bugs (no new packages): fixed `add_to_cart` description in `src/lib/genie-tools.ts` (it adds to existing quantity rather than replacing), tightened `buildGenieSystemPrompt` for safe swap ordering (add safer replacement first, remove old second, cancel preview, never place order), short replies, and no-tool clarifying questions, added an idle-client `error` handler in `src/lib/db.ts` for Supabase pooler `ECONNRESET`, created the dedicated non-personal judge login (`judge@twiggy-genie.example`), documented live link, judge login, and eval token instructions in `README.md`, and added permanent `tests/genie-multiturn.test.mjs` (`typecheck`, `next build`, `npm test`: `12/12` passed; re-ran real Genie: `"make it two"` → qty 2 in `7.9s`, safe swap in `12.8s` down from `27.2s`, `"something nice"` → 0 tools, 62-char question in `3.3s`).

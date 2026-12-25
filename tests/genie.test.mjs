@@ -251,7 +251,7 @@ export async function run({ loadLib }) {
   });
   assert.ok(sysPrompt.includes("listed_allergens"));
   assert.ok(/never describe any dish as allergy-safe/i.test(sysPrompt));
-  assert.ok(/one clarifying question/i.test(sysPrompt));
+  assert.ok(/one (short )?clarifying question/i.test(sysPrompt));
   assert.ok(/dish names .* instead of internal dish IDs/i.test(sysPrompt));
   assert.ok(/share the exact same name/i.test(sysPrompt));
   console.log("  PASS: Error formatters (429/503/timeout) and safeErrorDetails hide secrets; system prompt hides dish IDs except duplicates");

@@ -340,7 +340,7 @@ export function createGuardedGenieTools(
 
     add_to_cart: tool({
       description:
-        "Add a dish by exact dish_id to the user's active cart (quantity 0 removes it). Diet, listed allergens, fish by name, city, and opening hours are enforced in backend code. Switching restaurant saves the old cart.",
+        "Add a dish by exact dish_id to the user's active cart (ADDS to existing quantity; does NOT replace it). Use quantity=0 to remove an item. If 1 is already in cart and the user says 'make it two', pass quantity=1. Diet, listed allergens, fish by name, city, and opening hours are enforced in backend code. Switching restaurant saves the old cart. Any cart change cancels pending previews.",
       inputSchema: z.object({
         dish_id: z
           .string()
@@ -351,7 +351,7 @@ export function createGuardedGenieTools(
           .int()
           .min(0)
           .max(99)
-          .describe("Quantity to set (1-99). Use 0 to remove."),
+          .describe("Quantity to ADD to the current cart count (1-99), NOT replace. Use 0 to remove."),
         extra_diet: z
           .enum(DIETS)
           .optional()

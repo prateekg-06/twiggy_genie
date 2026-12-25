@@ -11,12 +11,17 @@ function createPool(): Pool {
     throw new Error("DATABASE_URL is not configured.");
   }
 
-  return new Pool({
+  const pool = new Pool({
     connectionString,
     max: 10,
     idleTimeoutMillis: 30_000,
     connectionTimeoutMillis: 15_000,
   });
+  pool.on("error", (err) => {
+    // Prevent idle pooler socket resets from crashing the process; never log DATABASE_URL.
+    console.error("[db] idle client error:", err.message);
+  });
+  return pool;
 }
 
 export function getPool(): Pool {
