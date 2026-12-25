@@ -72,8 +72,6 @@ const EXPLICIT_AFFIRMATIVES = new Set([
   "confirmed",
   "approve",
   "proceed",
-  "ok",
-  "okay",
   "yes please",
   "yes confirm",
   "yes confirm it",
@@ -170,9 +168,16 @@ function normalizeConfirmationText(text: string): string {
     .trim();
 }
 
+export function isYesOrNoMessage(text: string): boolean {
+  return isExplicitAffirmative(text) || isExplicitDecline(text);
+}
+
+export const NO_PENDING_PREVIEW_REPLY =
+  "There is no pending order preview waiting for confirmation right now, so nothing was placed or cancelled. Would you like me to create a new preview of your cart or help you find dishes?";
+
 /**
  * Returns true ONLY for a standalone, unambiguous affirmative message.
- * Any question (?), refusal, hesitation, or change request returns false.
+ * Any question (?), refusal, hesitation, change request, or bare "ok"/"okay" returns false.
  */
 export function isExplicitAffirmative(text: string): boolean {
   const trimmed = text.trim();

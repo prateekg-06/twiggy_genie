@@ -12,17 +12,21 @@ import { auth } from "@/lib/auth";
 import { getPool } from "@/lib/db";
 import {
   hashUserTurnMessage,
+  isYesOrNoMessage,
+  NO_PENDING_PREVIEW_REPLY,
   processPendingConfirmationTurn,
   type PendingConfirmTurnResult,
 } from "@/lib/genie-confirm";
 import {
   buildGenieSystemPrompt,
   formatLlmErrorMessage,
+  formatPlacedOrderFallbackForUser,
   GENIE_LIMITS,
   GENIE_TIMEOUTS,
   GenieTurnGuard,
+  getGeminiFallbackModelName,
   getGeminiModelName,
-  pumpUiMessageStream,
+  runStreamWith503Fallback,
   safeErrorDetails,
 } from "@/lib/genie-guard";
 import {
@@ -171,6 +175,10 @@ export async function POST(request: Request) {
     currentUserText: lastUserText,
   });
 
+  if (confirmState.kind === "none" && isYesOrNoMessage(lastUserText)) {
+    return createSingleTextStreamResponse(NO_PENDING_PREVIEW_REPLY);
+  }
+
   if (confirmState.kind === "awaiting_second_high_value_confirm") {
     return createSingleTextStreamResponse(
       `Thanks — I recorded your first confirmation for **${confirmState.restaurantName}**.\n\nBecause the total is **Rs ${confirmState.totalRs}** (above Rs 2000), please send a separate second confirmation replying "yes" to acknowledge the high-value order. I have **not** placed the order yet.`
@@ -197,6 +205,7 @@ export async function POST(request: Request) {
   );
   const tTokenMs = Date.now() - tTokStart;
   const modelName = getGeminiModelName();
+  const fallbackModelName = getGeminiFallbackModelName();
   const guard = new GenieTurnGuard();
   const toolTimings: McpToolCallTiming[] = [];
   const geminiSteps: Array<{
@@ -256,68 +265,93 @@ export async function POST(request: Request) {
 
         const tStreamStart = Date.now();
         lastStepTime = tStreamStart;
-        const result = streamText({
-          model: google(modelName),
-          system: systemPrompt,
-          messages: modelMessages,
-          tools,
-          maxRetries: GENIE_TIMEOUTS.maxLlmRetries,
-          abortSignal: controller.signal,
-          stopWhen: [
-            stepCountIs(GENIE_LIMITS.maxToolCallsPerTurn),
-            () => guard.shouldStop(),
-          ],
-          onStepFinish: (event) => {
-            const now = Date.now();
-            const stepMs = now - lastStepTime;
-            lastStepTime = now;
-            geminiSteps.push({
-              step: geminiSteps.length + 1,
-              stepMs,
-              finishReason: String(event.finishReason ?? "unknown"),
-              inputTokens: event.usage?.inputTokens,
-              outputTokens: event.usage?.outputTokens,
-              reasoningTokens: event.usage?.outputTokenDetails?.reasoningTokens,
-              toolCallCount: Array.isArray(event.toolCalls)
-                ? event.toolCalls.length
-                : 0,
-            });
-          },
-          onError: ({ error }) => {
-            modelErrorCount += 1;
-            // Do not log keys, tokens, cookies, or raw prompts.
-            console.error("[genie] model stream error:", {
+
+        const pumped = await runStreamWith503Fallback({
+          primaryModel: modelName,
+          fallbackModel: fallbackModelName,
+          guard,
+          idPrefix: `genie-${Date.now()}`,
+          onFallback: ({ primaryModel, fallbackModel, error }) => {
+            console.warn("[genie] 503 overload, retrying once with fallback model:", {
               region,
               coldStart,
-              model: modelName,
-              elapsedMs: Date.now() - tReqStart,
-              modelErrorCount,
+              primaryModel,
+              fallbackModel,
               ...safeErrorDetails(error),
             });
           },
-        });
+          startAttempt: (attemptModel) => {
+            let lastErr: unknown = null;
+            const result = streamText({
+              model: google(attemptModel),
+              system: systemPrompt,
+              messages: modelMessages,
+              tools,
+              maxRetries: GENIE_TIMEOUTS.maxLlmRetries,
+              abortSignal: controller.signal,
+              stopWhen: [
+                stepCountIs(GENIE_LIMITS.maxToolCallsPerTurn),
+                () => guard.shouldStop(),
+              ],
+              onStepFinish: (event) => {
+                const now = Date.now();
+                const stepMs = now - lastStepTime;
+                lastStepTime = now;
+                geminiSteps.push({
+                  step: geminiSteps.length + 1,
+                  stepMs,
+                  finishReason: String(event.finishReason ?? "unknown"),
+                  inputTokens: event.usage?.inputTokens,
+                  outputTokens: event.usage?.outputTokens,
+                  reasoningTokens:
+                    event.usage?.outputTokenDetails?.reasoningTokens,
+                  toolCallCount: Array.isArray(event.toolCalls)
+                    ? event.toolCalls.length
+                    : 0,
+                });
+              },
+              onError: ({ error }) => {
+                lastErr = error;
+                modelErrorCount += 1;
+                // Do not log keys, tokens, cookies, or raw prompts.
+                console.error("[genie] model stream error:", {
+                  region,
+                  coldStart,
+                  model: attemptModel,
+                  elapsedMs: Date.now() - tReqStart,
+                  modelErrorCount,
+                  ...safeErrorDetails(error),
+                });
+              },
+            });
 
-        const pumped = await pumpUiMessageStream(
-          result.toUIMessageStream({
-            onError: (err) => {
-              console.error("[genie] toUIMessageStream error:", {
-                region,
-                coldStart,
-                model: modelName,
-                ...safeErrorDetails(err),
-              });
-              return formatLlmErrorMessage(err);
-            },
-          }),
-          (chunk) => writer.write(chunk as Parameters<typeof writer.write>[0]),
-          { guard, idPrefix: `genie-${Date.now()}` }
-        );
+            const stream = result.toUIMessageStream({
+              onError: (err) => {
+                lastErr = err;
+                console.error("[genie] toUIMessageStream error:", {
+                  region,
+                  coldStart,
+                  model: attemptModel,
+                  ...safeErrorDetails(err),
+                });
+                return formatLlmErrorMessage(err);
+              },
+            });
+
+            return { stream, getLastError: () => lastErr };
+          },
+          write: (chunk) => writer.write(chunk as Parameters<typeof writer.write>[0]),
+        });
         tStreamMs = Date.now() - tStreamStart;
 
         console.info("[genie] turn finished:", {
           region,
           coldStart,
           model: modelName,
+          usedModel: pumped.usedModel,
+          retriedWithFallback: pumped.retriedWithFallback,
+          emittedOrderFallback: pumped.emittedOrderFallback,
+          hasMutatingToolRun: guard.hasMutatingToolRun,
           mcpTransport: "in-memory",
           tAuthMs,
           tProfileMs,
@@ -348,10 +382,21 @@ export async function POST(request: Request) {
           tMcpConnectMs: tConnectMs,
           totalMs: Date.now() - tReqStart,
           modelErrorCount,
+          hasMutatingToolRun: guard.hasMutatingToolRun,
           toolTimings,
           geminiSteps,
           ...details,
         });
+        if (guard.placedOrderSummary) {
+          const id = `genie-order-recovery-${Date.now()}`;
+          writer.write({ type: "text-start", id });
+          writer.write({
+            type: "text-delta",
+            id,
+            delta: formatPlacedOrderFallbackForUser(guard.placedOrderSummary),
+          });
+          writer.write({ type: "text-end", id });
+        }
         writer.write({
           type: "error",
           errorText: formatLlmErrorMessage(err),

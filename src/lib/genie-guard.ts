@@ -6,6 +6,7 @@ import {
 import type { ProfileData } from "@/lib/profile";
 
 export const DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite";
+export const DEFAULT_GEMINI_FALLBACK_MODEL = "gemini-3.1-flash-lite";
 
 /** All 8 MCP tools are exposed to Genie (ordering is gated in backend code). */
 export const GENIE_ALLOWED_TOOLS = [
@@ -18,6 +19,14 @@ export const GENIE_ALLOWED_TOOLS = [
   "track_order",
   "cancel_order",
 ] as const;
+
+/** Tools that modify cart/preview/order state; never auto-retry a turn on 503 once any has run. */
+export const MUTATING_CART_OR_ORDER_TOOLS = new Set<string>([
+  "add_to_cart",
+  "preview_order",
+  "place_order",
+  "cancel_order",
+]);
 
 export const GENIE_LIMITS = {
   maxToolCallsPerTurn: 8,
@@ -52,6 +61,76 @@ export interface GenieGuardOutcome {
 export function getGeminiModelName(): string {
   const configured = (process.env.GEMINI_MODEL ?? "").trim();
   return configured.length > 0 ? configured : DEFAULT_GEMINI_MODEL;
+}
+
+export function getGeminiFallbackModelName(): string {
+  const configured = (process.env.GEMINI_FALLBACK_MODEL ?? "").trim();
+  return configured.length > 0 ? configured : DEFAULT_GEMINI_FALLBACK_MODEL;
+}
+
+export function isOverloadOr503Error(err: unknown): boolean {
+  const rawMessage =
+    err instanceof Error ? err.message : typeof err === "string" ? err : "";
+  const statusCode =
+    (err as { statusCode?: number; status?: number } | null)?.statusCode ??
+    (err as { status?: number } | null)?.status;
+  return (
+    statusCode === 503 ||
+    /\b503\b|unavailable|high demand|overloaded|service unavailable/i.test(
+      rawMessage
+    )
+  );
+}
+
+export interface PlacedOrderSummaryForUser {
+  order_id: string;
+  status: string;
+  restaurant_name?: string;
+  total_rs?: number;
+  eta_minutes?: number;
+  delivery_address?: string;
+}
+
+export function extractPlacedOrderSummaryFromPayload(
+  payload: Record<string, unknown>
+): PlacedOrderSummaryForUser | null {
+  const orderId = payload.order_id;
+  const status = payload.status;
+  if (typeof orderId !== "string" || !orderId.trim()) return null;
+  const restaurant = payload.restaurant as { name?: string } | undefined;
+  return {
+    order_id: orderId,
+    status: typeof status === "string" && status.trim() ? status : "PLACED",
+    restaurant_name:
+      typeof restaurant?.name === "string" ? restaurant.name : undefined,
+    total_rs: typeof payload.total_rs === "number" ? payload.total_rs : undefined,
+    eta_minutes:
+      typeof payload.eta_minutes === "number" ? payload.eta_minutes : undefined,
+    delivery_address:
+      typeof payload.delivery_address === "string" &&
+      payload.delivery_address.trim()
+        ? payload.delivery_address
+        : undefined,
+  };
+}
+
+export function formatPlacedOrderFallbackForUser(
+  order: PlacedOrderSummaryForUser
+): string {
+  const lines = [
+    `Your order was placed before the AI reply was interrupted — do not place it again.`,
+    `- Order ID: ${order.order_id}`,
+    `- Status: ${order.status}`,
+  ];
+  if (order.restaurant_name) lines.push(`- Restaurant: ${order.restaurant_name}`);
+  if (order.total_rs !== undefined) lines.push(`- Total: Rs ${order.total_rs}`);
+  if (order.eta_minutes !== undefined) {
+    lines.push(`- ETA: ${order.eta_minutes} min`);
+  }
+  if (order.delivery_address) {
+    lines.push(`- Delivery address: ${order.delivery_address}`);
+  }
+  return lines.join("\n");
 }
 
 export function stableStringify(value: unknown): string {
@@ -166,12 +245,7 @@ export function formatLlmErrorMessage(err: unknown): string {
     return "Genie is temporarily rate-limited by Gemini (429 / quota reached). Please wait a moment and try again.";
   }
 
-  if (
-    statusCode === 503 ||
-    /\b503\b|unavailable|high demand|overloaded|service unavailable/i.test(
-      rawMessage
-    )
-  ) {
+  if (isOverloadOr503Error(err)) {
     return "The Gemini model is temporarily overloaded (503 / high demand). Please try again in a moment.";
   }
 
@@ -190,12 +264,17 @@ export interface PumpUiStreamResult {
   textChunkCount: number;
   sawNonEmptyText: boolean;
   sawError: boolean;
+  retriedWithFallback: boolean;
+  emittedOrderFallback: boolean;
 }
 
 /**
  * Drains a UIMessageStream into a writer completely before cleanup runs,
  * tracking whether non-empty text or an error was emitted.
- * Guarantees the stream never finishes silently empty.
+ * Guarantees:
+ * - Never finishes silently empty.
+ * - If place_order succeeded in this turn and the model then fails, still outputs
+ *   the order ID and status from code.
  */
 export async function pumpUiMessageStream<T extends StreamChunkLike>(
   source: ReadableStream<T>,
@@ -204,13 +283,16 @@ export async function pumpUiMessageStream<T extends StreamChunkLike>(
     guard?: GenieTurnGuard;
     idPrefix?: string;
     emptyFallbackText?: string;
+    deferErrorWrite?: boolean;
   }
-): Promise<PumpUiStreamResult> {
+): Promise<PumpUiStreamResult & { emittedText: string; deferredErrorChunk: StreamChunkLike | null }> {
   const reader = source.getReader();
   let chunkCount = 0;
   let textChunkCount = 0;
   let sawNonEmptyText = false;
   let sawError = false;
+  let emittedText = "";
+  let deferredErrorChunk: StreamChunkLike | null = null;
 
   try {
     while (true) {
@@ -220,11 +302,18 @@ export async function pumpUiMessageStream<T extends StreamChunkLike>(
       chunkCount += 1;
       if (value.type === "text-delta") {
         textChunkCount += 1;
-        if (typeof value.delta === "string" && value.delta.trim().length > 0) {
-          sawNonEmptyText = true;
+        if (typeof value.delta === "string") {
+          emittedText += value.delta;
+          if (value.delta.trim().length > 0) {
+            sawNonEmptyText = true;
+          }
         }
       } else if (value.type === "error") {
         sawError = true;
+        if (options?.deferErrorWrite) {
+          deferredErrorChunk = value;
+          continue;
+        }
       }
       write(value);
     }
@@ -234,6 +323,7 @@ export async function pumpUiMessageStream<T extends StreamChunkLike>(
 
   const prefix = options?.idPrefix ?? `genie-${Date.now()}`;
   const guard = options?.guard;
+  let emittedOrderFallback = false;
 
   if (guard?.shouldStop()) {
     const summaryId = `${prefix}-stop`;
@@ -242,7 +332,6 @@ export async function pumpUiMessageStream<T extends StreamChunkLike>(
       isPreviewStop && guard.previewSummary
         ? formatPreviewSummaryForUser(guard.previewSummary)
         : guard.buildStopSummary();
-    // For preview_shown, always show the authoritative server-formatted preview cleanly.
     const prefixNewline = sawNonEmptyText ? "\n\n" : "";
     write({ type: "text-start", id: summaryId });
     write({
@@ -251,7 +340,28 @@ export async function pumpUiMessageStream<T extends StreamChunkLike>(
       delta: `${prefixNewline}${summaryText}`,
     });
     write({ type: "text-end", id: summaryId });
+    emittedText += `${prefixNewline}${summaryText}`;
     sawNonEmptyText = true;
+  } else if (
+    sawError &&
+    guard?.placedOrderSummary &&
+    !emittedText.includes(guard.placedOrderSummary.order_id)
+  ) {
+    const orderMsgId = `${prefix}-order-recovery`;
+    const recoveryText = formatPlacedOrderFallbackForUser(
+      guard.placedOrderSummary
+    );
+    const prefixNewline = sawNonEmptyText ? "\n\n" : "";
+    write({ type: "text-start", id: orderMsgId });
+    write({
+      type: "text-delta",
+      id: orderMsgId,
+      delta: `${prefixNewline}${recoveryText}`,
+    });
+    write({ type: "text-end", id: orderMsgId });
+    emittedText += `${prefixNewline}${recoveryText}`;
+    sawNonEmptyText = true;
+    emittedOrderFallback = true;
   } else if (!sawNonEmptyText && !sawError) {
     const fallbackId = `${prefix}-fallback`;
     const fallbackText =
@@ -264,10 +374,102 @@ export async function pumpUiMessageStream<T extends StreamChunkLike>(
       delta: fallbackText,
     });
     write({ type: "text-end", id: fallbackId });
+    emittedText += fallbackText;
     sawNonEmptyText = true;
   }
 
-  return { chunkCount, textChunkCount, sawNonEmptyText, sawError };
+  return {
+    chunkCount,
+    textChunkCount,
+    sawNonEmptyText,
+    sawError,
+    retriedWithFallback: false,
+    emittedOrderFallback,
+    emittedText,
+    deferredErrorChunk,
+  };
+}
+
+/**
+ * Runs a primary model stream, retrying ONCE with fallbackModelName on a 503/overload error
+ * ONLY when no mutating cart/order tool has run in this turn and no non-empty text was emitted.
+ */
+export async function runStreamWith503Fallback<T extends StreamChunkLike>(params: {
+  primaryModel: string;
+  fallbackModel: string;
+  guard: GenieTurnGuard;
+  idPrefix: string;
+  startAttempt: (modelName: string) => {
+    stream: ReadableStream<T>;
+    getLastError: () => unknown;
+  };
+  write: (chunk: StreamChunkLike) => void;
+  onFallback?: (info: {
+    primaryModel: string;
+    fallbackModel: string;
+    error: unknown;
+  }) => void;
+}): Promise<PumpUiStreamResult & { usedModel: string }> {
+  const buffered: StreamChunkLike[] = [];
+  const attempt1 = params.startAttempt(params.primaryModel);
+  const res1 = await pumpUiMessageStream(
+    attempt1.stream,
+    (chunk) => buffered.push(chunk),
+    {
+      guard: params.guard,
+      idPrefix: params.idPrefix,
+      deferErrorWrite: true,
+    }
+  );
+
+  const rawErr1 = attempt1.getLastError();
+  const isOverload = res1.sawError && isOverloadOr503Error(rawErr1);
+  const canRetryWithFallback =
+    isOverload &&
+    !params.guard.hasMutatingToolRun &&
+    !res1.sawNonEmptyText &&
+    params.fallbackModel.trim().length > 0 &&
+    params.fallbackModel !== params.primaryModel;
+
+  if (!canRetryWithFallback) {
+    for (const chunk of buffered) {
+      params.write(chunk);
+    }
+    if (res1.deferredErrorChunk) {
+      params.write(res1.deferredErrorChunk);
+    }
+    return {
+      chunkCount: res1.chunkCount,
+      textChunkCount: res1.textChunkCount,
+      sawNonEmptyText: res1.sawNonEmptyText,
+      sawError: res1.sawError,
+      retriedWithFallback: false,
+      emittedOrderFallback: res1.emittedOrderFallback,
+      usedModel: params.primaryModel,
+    };
+  }
+
+  params.onFallback?.({
+    primaryModel: params.primaryModel,
+    fallbackModel: params.fallbackModel,
+    error: rawErr1,
+  });
+
+  const attempt2 = params.startAttempt(params.fallbackModel);
+  const res2 = await pumpUiMessageStream(attempt2.stream, params.write, {
+    guard: params.guard,
+    idPrefix: `${params.idPrefix}-fb`,
+  });
+
+  return {
+    chunkCount: res2.chunkCount,
+    textChunkCount: res2.textChunkCount,
+    sawNonEmptyText: res2.sawNonEmptyText,
+    sawError: res2.sawError,
+    retriedWithFallback: true,
+    emittedOrderFallback: res2.emittedOrderFallback,
+    usedModel: params.fallbackModel,
+  };
 }
 
 export function buildGenieSystemPrompt(profile: ProfileData): string {
@@ -326,7 +528,9 @@ export class GenieTurnGuard {
   public emptySearchCount = 0;
   public stopReason: GenieStopReason = null;
   public previewSummary: PreviewSummaryForUser | null = null;
+  public placedOrderSummary: PlacedOrderSummaryForUser | null = null;
   public placedOrderSucceeded = false;
+  public hasMutatingToolRun = false;
   public readonly actionsDone: string[] = [];
   public readonly actionsNotDone: string[] = [];
 
@@ -425,6 +629,9 @@ export class GenieTurnGuard {
     }
 
     this.toolCallCount += 1;
+    if (MUTATING_CART_OR_ORDER_TOOLS.has(toolName)) {
+      this.hasMutatingToolRun = true;
+    }
 
     let outcome: GenieGuardOutcome;
     try {
@@ -486,6 +693,8 @@ export class GenieTurnGuard {
       this.actionsDone.push("preview_order created a pending preview");
     } else if (toolName === "place_order") {
       this.placedOrderSucceeded = true;
+      this.placedOrderSummary =
+        extractPlacedOrderSummaryFromPayload(sanitizedPayload);
       this.actionsDone.push(
         `place_order succeeded (${String(sanitizedPayload.order_id ?? "order")})`
       );
