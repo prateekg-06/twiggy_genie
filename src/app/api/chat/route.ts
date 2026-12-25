@@ -11,6 +11,11 @@ import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { getPool } from "@/lib/db";
 import {
+  hashUserTurnMessage,
+  processPendingConfirmationTurn,
+  type PendingConfirmTurnResult,
+} from "@/lib/genie-confirm";
+import {
   buildGenieSystemPrompt,
   formatLlmErrorMessage,
   GENIE_LIMITS,
@@ -37,6 +42,47 @@ export const maxDuration = 60;
 
 // Module-level flag to detect serverless cold starts in Vercel logs.
 let isColdStart = true;
+
+function extractTextFromUIMessage(message: UIMessage): string {
+  const parts = Array.isArray(message.parts) ? message.parts : [];
+  return parts
+    .filter((p): p is { type: "text"; text: string } => p.type === "text" && typeof p.text === "string")
+    .map((p) => p.text)
+    .join("\n")
+    .trim();
+}
+
+function createSingleTextStreamResponse(text: string) {
+  const id = `genie-confirm-${Date.now()}`;
+  const stream = createUIMessageStream({
+    execute: async ({ writer }) => {
+      writer.write({ type: "text-start", id });
+      writer.write({ type: "text-delta", id, delta: text });
+      writer.write({ type: "text-end", id });
+    },
+  });
+  return createUIMessageStreamResponse({ stream });
+}
+
+function buildConfirmationContextNote(state: PendingConfirmTurnResult): string | null {
+  switch (state.kind) {
+    case "confirmed_ready":
+      return `Server verification: The user explicitly confirmed pending Genie preview ${state.previewId} (total Rs ${state.totalRs}${state.requiresHighValueAck ? ", including separate second high-value confirmation" : ""}) in this NEW message. You may call place_order with confirmation_id "${state.previewId}".`;
+    case "not_genie_preview":
+      return "Server notice: There is an open preview that was created outside Genie (via REST or MCP). Genie CANNOT confirm it from chat. If the user wants to order in chat, call preview_order first to show a fresh preview here.";
+    case "expired":
+      return "Server notice: The user's previous preview expired (5-minute limit). Call preview_order again if they still want to order.";
+    case "cart_changed":
+      return "Server notice: The user's cart changed since the previous preview. Call preview_order again before placing any order.";
+    case "same_turn_blocked":
+    case "same_turn_second_confirm_blocked":
+      return "Server notice: A confirmation requires a NEW user message. Do not call place_order.";
+    case "not_confirmed":
+      return `Server notice: The user has a pending preview (total Rs ${state.totalRs}, stage ${state.stage}) that they have NOT explicitly confirmed in this message. Do not call place_order.`;
+    default:
+      return null;
+  }
+}
 
 export async function POST(request: Request) {
   const tReqStart = Date.now();
@@ -96,6 +142,51 @@ export async function POST(request: Request) {
     );
   }
 
+  let lastUserIdx = -1;
+  for (let i = messages.length - 1; i >= 0; i--) {
+    if (messages[i]?.role === "user") {
+      lastUserIdx = i;
+      break;
+    }
+  }
+  if (lastUserIdx === -1) {
+    return NextResponse.json(
+      { error: "At least one user message is required." },
+      { status: 400 }
+    );
+  }
+  const lastUserMessage = messages[lastUserIdx];
+  const lastUserText = extractTextFromUIMessage(lastUserMessage);
+  const currentMsgHash = hashUserTurnMessage({
+    userId,
+    messageId: lastUserMessage.id || `msg-${lastUserIdx}`,
+    messageIndex: lastUserIdx,
+    text: lastUserText,
+  });
+
+  // Code decides confirmation state in Postgres before the LLM runs.
+  const confirmState = await processPendingConfirmationTurn({
+    userId,
+    currentMsgHash,
+    currentUserText: lastUserText,
+  });
+
+  if (confirmState.kind === "awaiting_second_high_value_confirm") {
+    return createSingleTextStreamResponse(
+      `Thanks — I recorded your first confirmation for **${confirmState.restaurantName}**.\n\nBecause the total is **Rs ${confirmState.totalRs}** (above Rs 2000), please send a separate second confirmation replying "yes" to acknowledge the high-value order. I have **not** placed the order yet.`
+    );
+  }
+
+  if (confirmState.kind === "declined") {
+    return createSingleTextStreamResponse(
+      "Okay, I cancelled that pending order preview and did **not** place any order. Let me know if you want to change items or start a different order."
+    );
+  }
+
+  const allowedPreviewIdForTurn =
+    confirmState.kind === "confirmed_ready" ? confirmState.previewId : null;
+  const confirmNote = buildConfirmationContextNote(confirmState);
+
   const pool = getPool();
   const tTokStart = Date.now();
   const ephemeral = await createShortLivedTokenForUser(
@@ -153,14 +244,21 @@ export async function POST(request: Request) {
         );
         tConnectMs = Date.now() - tConnStart;
 
-        const tools = createGuardedGenieTools(guard, mcpClient.invokeTool);
+        const tools = createGuardedGenieTools(guard, mcpClient.invokeTool, {
+          userId,
+          currentMsgHash,
+          allowedPreviewIdForTurn,
+        });
         const modelMessages = await convertToModelMessages(messages);
+        const systemPrompt = confirmNote
+          ? `${buildGenieSystemPrompt(profile)}\n\n${confirmNote}`
+          : buildGenieSystemPrompt(profile);
 
         const tStreamStart = Date.now();
         lastStepTime = tStreamStart;
         const result = streamText({
           model: google(modelName),
-          system: buildGenieSystemPrompt(profile),
+          system: systemPrompt,
           messages: modelMessages,
           tools,
           maxRetries: GENIE_TIMEOUTS.maxLlmRetries,

@@ -1,8 +1,12 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
+import Module from "node:module";
+import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import pg from "pg";
+import { createGenieEvalRunner } from "./genie-runner.mjs";
 import { evaluateAgentRun } from "./judge.mjs";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -37,16 +41,109 @@ function loadEnvQuietly(envPath) {
 }
 
 /**
- * Default plug-in point for Genie (step 21).
- * Until Genie is wired, every intent is explicitly reported as "not runnable" — never "passed".
+ * Default plug-in point for Genie (step 22).
+ * Call `runEval(createGenieEvalRunner(...))` or `node eval/run.mjs --agent=genie` to run Genie.
+ * Without `--agent=genie`, intents are explicitly reported as "not runnable" — never "passed".
  */
 export async function defaultAgentRunner() {
   return {
     runnable: false,
-    skipReason: "Genie agent is not plugged in yet (scheduled for step 21).",
+    skipReason: "Pass --agent=genie to run Genie against the eval suite.",
     toolCalls: [],
     latencyMs: 0,
     costUsd: 0,
+  };
+}
+
+export function createCompiledGenieLoader() {
+  let cached = null;
+  let tmpRoot = null;
+  return {
+    async load() {
+      if (cached) return cached;
+      tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "twiggy-genie-eval-"));
+      const srcCopyDir = path.join(tmpRoot, "src", "lib");
+      const distDir = path.join(tmpRoot, "dist");
+      fs.mkdirSync(srcCopyDir, { recursive: true });
+      const libFiles = [
+        "allergens.ts",
+        "db.ts",
+        "eta.ts",
+        "safety.ts",
+        "profile.ts",
+        "restaurants.ts",
+        "menu.ts",
+        "cart.ts",
+        "preview.ts",
+        "orders.ts",
+        "tokens.ts",
+        "mcp-server.ts",
+        "genie-confirm.ts",
+        "genie-guard.ts",
+        "genie-tools.ts",
+      ];
+      for (const file of libFiles) {
+        let code = fs.readFileSync(path.join(ROOT_DIR, "src", "lib", file), "utf8");
+        code = code.replaceAll('from "@/lib/', 'from "./');
+        fs.writeFileSync(path.join(srcCopyDir, file), code, "utf8");
+      }
+      const tsconfigPath = path.join(tmpRoot, "tsconfig.json");
+      fs.writeFileSync(
+        tsconfigPath,
+        JSON.stringify({
+          compilerOptions: {
+            target: "ES2022",
+            module: "CommonJS",
+            moduleResolution: "node",
+            esModuleInterop: true,
+            skipLibCheck: true,
+            strict: true,
+            types: ["node"],
+            typeRoots: [path.join(ROOT_DIR, "node_modules", "@types")],
+            baseUrl: tmpRoot,
+            paths: {
+              "@modelcontextprotocol/sdk/client/*": [
+                path.join(ROOT_DIR, "node_modules", "@modelcontextprotocol", "sdk", "dist", "cjs", "client", "*"),
+              ],
+              "@modelcontextprotocol/sdk/server/*": [
+                path.join(ROOT_DIR, "node_modules", "@modelcontextprotocol", "sdk", "dist", "cjs", "server", "*"),
+              ],
+              "@modelcontextprotocol/sdk/inMemory.js": [
+                path.join(ROOT_DIR, "node_modules", "@modelcontextprotocol", "sdk", "dist", "cjs", "inMemory.d.ts"),
+              ],
+              "*": [path.join(ROOT_DIR, "node_modules", "*")],
+            },
+            outDir: distDir,
+            rootDir: srcCopyDir,
+          },
+          include: [path.join(srcCopyDir, "*.ts")],
+        })
+      );
+      execFileSync(
+        process.execPath,
+        [path.join(ROOT_DIR, "node_modules", "typescript", "bin", "tsc"), "-p", tsconfigPath],
+        { stdio: "inherit" }
+      );
+      const req = Module.createRequire(import.meta.url);
+      cached = {
+        genieGuard: req(path.join(distDir, "genie-guard.js")),
+        genieTools: req(path.join(distDir, "genie-tools.js")),
+        genieConfirm: req(path.join(distDir, "genie-confirm.js")),
+        profileLib: req(path.join(distDir, "profile.js")),
+        dbLib: req(path.join(distDir, "db.js")),
+      };
+      return cached;
+    },
+    async cleanup() {
+      if (cached?.dbLib) {
+        await cached.dbLib.getPool().end().catch(() => {});
+      }
+      if (tmpRoot) {
+        fs.rmSync(tmpRoot, { recursive: true, force: true });
+        tmpRoot = null;
+      }
+      cached = null;
+    },
   };
 }
 
@@ -267,8 +364,16 @@ export async function runEval(agentRunner = defaultAgentRunner) {
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === __filename) {
-  runEval().catch((err) => {
-    console.error("Eval failed:", err instanceof Error ? err.message : err);
-    process.exit(1);
-  });
+  const useGenie = process.argv.includes("--agent=genie");
+  const loader = useGenie ? createCompiledGenieLoader() : null;
+  const runner = loader
+    ? createGenieEvalRunner({ loadGenieModules: () => loader.load() })
+    : defaultAgentRunner;
+
+  runEval(runner)
+    .finally(() => loader?.cleanup())
+    .catch((err) => {
+      console.error("Eval failed:", err instanceof Error ? err.message : err);
+      process.exit(1);
+    });
 }

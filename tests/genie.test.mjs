@@ -72,18 +72,23 @@ export async function run({ loadLib }) {
   }
   console.log("  PASS: GEMINI_MODEL defaults to gemini-3.5-flash-lite and respects override");
 
-  // 2. Only 3 allowed tools exposed
+  // 2. All 8 required tools exposed
   const dummyGuard = new genieGuard.GenieTurnGuard();
   const toolSet = genieTools.createGuardedGenieTools(dummyGuard, async () => ({
     isError: false,
     payload: {},
   }));
   assert.deepEqual(Object.keys(toolSet).sort(), [
+    "add_to_cart",
+    "cancel_order",
     "get_menu",
+    "place_order",
+    "preview_order",
     "search_restaurants",
+    "track_order",
     "view_cart",
   ]);
-  console.log("  PASS: Genie exposes only search_restaurants, get_menu, and view_cart");
+  console.log("  PASS: Genie exposes all 8 required tools");
 
   // 3. Max 8 tool calls per turn (fake model tries 10 distinct calls)
   let capExecutions = 0;

@@ -5,6 +5,10 @@ import { tool } from "ai";
 import { z } from "zod";
 import { DIETS } from "@/lib/allergens";
 import {
+  stampPreviewCreatedByGenie,
+  verifyGeniePlaceOrderAllowed,
+} from "@/lib/genie-confirm";
+import {
   GENIE_ALLOWED_TOOLS,
   type GenieGuardOutcome,
   type GenieTurnGuard,
@@ -184,13 +188,21 @@ export async function connectInProcessGenieMcpClient(
   };
 }
 
+export interface GenieToolContext {
+  userId?: string;
+  currentMsgHash?: string | null;
+  allowedPreviewIdForTurn?: string | null;
+  now?: Date;
+}
+
 /**
- * Exposes ONLY search_restaurants, get_menu, and view_cart to Genie in this step,
- * each wrapped in GenieTurnGuard to enforce turn limits in backend code.
+ * Exposes all 8 MCP tools to Genie, wrapped in GenieTurnGuard (turn limits + stop-after-preview)
+ * and the DB-backed confirmation gate for place_order.
  */
 export function createGuardedGenieTools(
   guard: GenieTurnGuard,
-  invokeTool: McpToolInvoker
+  invokeTool: McpToolInvoker,
+  context?: GenieToolContext
 ) {
   return {
     search_restaurants: tool({
@@ -321,6 +333,166 @@ export function createGuardedGenieTools(
           "view_cart",
           args as Record<string, unknown>,
           () => invokeTool("view_cart", args as Record<string, unknown>)
+        );
+        return outcome.payload;
+      },
+    }),
+
+    add_to_cart: tool({
+      description:
+        "Add a dish by exact dish_id to the user's active cart (quantity 0 removes it). Diet, listed allergens, fish by name, city, and opening hours are enforced in backend code. Switching restaurant saves the old cart.",
+      inputSchema: z.object({
+        dish_id: z
+          .string()
+          .min(1)
+          .describe("Exact dish_id (e.g. D0003). If names repeat, ask the user first."),
+        quantity: z
+          .number()
+          .int()
+          .min(0)
+          .max(99)
+          .describe("Quantity to set (1-99). Use 0 to remove."),
+        extra_diet: z
+          .enum(DIETS)
+          .optional()
+          .describe("Optional stricter diet constraint."),
+        extra_allergens: z
+          .array(z.string())
+          .optional()
+          .describe("Additional allergen words to exclude."),
+      }),
+      execute: async (args) => {
+        const outcome = await guard.execute(
+          "add_to_cart",
+          args as Record<string, unknown>,
+          () => invokeTool("add_to_cart", args as Record<string, unknown>)
+        );
+        return outcome.payload;
+      },
+    }),
+
+    preview_order: tool({
+      description:
+        "Recheck the active cart and create a 5-minute single-use preview. Stops the turn immediately afterward so the user can review items, total, ETA, address, and warnings before saying yes.",
+      inputSchema: z.object({
+        extra_diet: z.enum(DIETS).optional(),
+        extra_allergens: z.array(z.string()).optional(),
+      }),
+      execute: async (args) => {
+        const outcome = await guard.execute(
+          "preview_order",
+          args as Record<string, unknown>,
+          async () => {
+            const res = await invokeTool(
+              "preview_order",
+              args as Record<string, unknown>
+            );
+            if (
+              !res.isError &&
+              context?.userId &&
+              context?.currentMsgHash &&
+              typeof res.payload.confirmation_id === "string"
+            ) {
+              await stampPreviewCreatedByGenie(
+                context.userId,
+                res.payload.confirmation_id,
+                context.currentMsgHash
+              );
+            }
+            return res;
+          }
+        );
+        return outcome.payload;
+      },
+    }),
+
+    place_order: tool({
+      description:
+        "Place an order ONLY after a NEW user message explicitly confirms the exact Genie preview (and after a separate second confirmation above Rs 2000). The model cannot confirm on the user's behalf. Never claim an order was placed unless this returns success.",
+      inputSchema: z.object({
+        confirmation_id: z
+          .string()
+          .min(1)
+          .describe("confirmation_id from the pending Genie preview."),
+        acknowledge_high_value: z
+          .boolean()
+          .optional()
+          .describe("Ignored unless the user gave a separate second confirmation above Rs 2000."),
+        extra_diet: z.enum(DIETS).optional(),
+        extra_allergens: z.array(z.string()).optional(),
+      }),
+      execute: async (args) => {
+        const outcome = await guard.execute(
+          "place_order",
+          args as Record<string, unknown>,
+          async () => {
+            if (!context?.userId) {
+              return {
+                isError: true,
+                payload: {
+                  error: {
+                    code: "USER_CONFIRMATION_REQUIRED",
+                    message:
+                      "Order cannot be placed without verified user confirmation context.",
+                    retryable: false,
+                    next_step: "Ask the user to explicitly confirm the preview.",
+                  },
+                },
+              };
+            }
+            const gate = await verifyGeniePlaceOrderAllowed({
+              userId: context.userId,
+              confirmationId: args.confirmation_id,
+              allowedPreviewIdForTurn: context.allowedPreviewIdForTurn ?? null,
+              now: context.now,
+            });
+            if (!gate.ok) {
+              return {
+                isError: true,
+                payload: { error: gate.error },
+              };
+            }
+            // Use ONLY the server-verified acknowledge_high_value flag — never trust the model.
+            return invokeTool("place_order", {
+              confirmation_id: gate.previewId,
+              acknowledge_high_value: gate.acknowledgeHighValue,
+              ...(args.extra_diet ? { extra_diet: args.extra_diet } : {}),
+              ...(args.extra_allergens
+                ? { extra_allergens: args.extra_allergens }
+                : {}),
+            });
+          }
+        );
+        return outcome.payload;
+      },
+    }),
+
+    track_order: tool({
+      description: "Track the status of one of the user's orders by order_id.",
+      inputSchema: z.object({
+        order_id: z.string().min(1).describe("Order UUID."),
+      }),
+      execute: async (args) => {
+        const outcome = await guard.execute(
+          "track_order",
+          args as Record<string, unknown>,
+          () => invokeTool("track_order", args as Record<string, unknown>)
+        );
+        return outcome.payload;
+      },
+    }),
+
+    cancel_order: tool({
+      description:
+        "Cancel one of the user's orders by order_id (only allowed while PLACED or ACCEPTED).",
+      inputSchema: z.object({
+        order_id: z.string().min(1).describe("Order UUID."),
+      }),
+      execute: async (args) => {
+        const outcome = await guard.execute(
+          "cancel_order",
+          args as Record<string, unknown>,
+          () => invokeTool("cancel_order", args as Record<string, unknown>)
         );
         return outcome.payload;
       },

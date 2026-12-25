@@ -66,7 +66,7 @@ export function GenieChat({ city, diet, allergens, budgetRs }: GenieChatProps) {
       </header>
 
       <p style={{ fontSize: "0.85rem", color: "#666", marginTop: 0 }}>
-        Browsing step: Genie can search restaurants, inspect menus, and view your cart. Listed allergens reflect dataset labels only.
+        Genie can search restaurants, inspect menus, manage your cart, preview orders, place confirmed orders, track, and cancel. Every order requires your explicit confirmation (twice above Rs 2000). Listed allergens reflect dataset labels only.
       </p>
 
       <section

@@ -51,6 +51,7 @@ const libFiles = [
   "orders.ts",
   "tokens.ts",
   "mcp-server.ts",
+  "genie-confirm.ts",
   "genie-guard.ts",
   "genie-tools.ts",
 ];

@@ -261,9 +261,10 @@ export async function run({ loadLib }) {
     );
     assert.equal(hvOk.ok, true);
     assert.equal(hvOk.data.high_value_acknowledged, true);
-    const hvPrevAfter = (await pool.query("SELECT used_at, high_value_ack_at FROM previews WHERE id = $1", [prevHv.data.confirmation_id])).rows[0];
+    const hvPrevAfter = (await pool.query("SELECT used_at, high_value_ack_at, first_confirmed_at, confirm_stage FROM previews WHERE id = $1", [prevHv.data.confirmation_id])).rows[0];
     assert.ok(hvPrevAfter.used_at !== null && hvPrevAfter.high_value_ack_at !== null);
-    console.log("  PASS: >Rs 2000 (Rs 2058) blocked without ack (nothing saved); succeeded with acknowledge_high_value=true");
+    assert.ok(hvPrevAfter.first_confirmed_at !== null && hvPrevAfter.confirm_stage === "confirmed");
+    console.log("  PASS: >Rs 2000 (Rs 2058) blocked without ack (nothing saved); succeeded with acknowledge_high_value=true (confirm_stage=confirmed, first_confirmed_at set)");
   } finally {
     if (createdUsers.length > 0) {
       await pool.query("DELETE FROM orders WHERE user_id = ANY($1::uuid[])", [
