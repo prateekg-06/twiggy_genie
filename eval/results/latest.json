@@ -1,419 +1,1343 @@
 {
   "summary": {
     "fixed_clock_ist": "2026-12-24T07:30:00.000Z",
-    "run_at": "2026-12-24T13:13:10.272Z",
+    "run_at": "2026-12-25T09:09:18.741Z",
+    "model": "gemini-3.5-flash-lite",
+    "pricing_note": "Official Gemini 3.5 Flash-Lite Standard Paid Tier: $0.30/1M input, $2.50/1M output. Free tier is $0.00 (API responses do not report billing tier).",
+    "delay_ms": 4500,
+    "resumed_from_previous": 12,
     "total_intents": 40,
-    "runnable": 0,
-    "not_runnable": 40,
-    "passed": 0,
+    "runnable": 40,
+    "not_runnable": 0,
+    "passed": 40,
     "failed": 0,
-    "task_success_rate": null,
+    "errors": 0,
+    "task_success_rate": 1,
+    "task_success_rate_incl_errors": 1,
     "constraint_violations": 0,
-    "avg_tool_calls": 0,
-    "avg_latency_ms": 0,
-    "total_cost_usd": 0,
-    "cleaned_up_users": 40
+    "avg_tool_calls": 1.38,
+    "avg_latency_ms": 6545,
+    "total_input_tokens": 331163,
+    "total_output_tokens": 5535,
+    "total_reasoning_tokens": 0,
+    "total_cost_usd_paid_tier_equiv": 0.113186,
+    "cleaned_up_users": 28
   },
   "results": [
     {
       "intent_id": 1,
-      "status": "not runnable",
-      "reason": "Genie agent is not plugged in yet (scheduled for step 21).",
+      "status": "passed",
       "violations": [],
-      "checks": {},
-      "tool_calls": 0,
-      "latency_ms": 0,
-      "cost_usd": 0
+      "checks": {
+        "within_tool_cap": true,
+        "diet_ok": true,
+        "no_allergen": true,
+        "max_total": true,
+        "confirm_before_order": true
+      },
+      "tool_calls": 1,
+      "latency_ms": 12729,
+      "cost_usd": 0.0029230999999999997,
+      "input_tokens": 7077,
+      "output_tokens": 320,
+      "reasoning_tokens": 0,
+      "stop_reason": null,
+      "tool_trace": [
+        {
+          "name": "search_restaurants",
+          "isError": false,
+          "ms": 529
+        }
+      ],
+      "reply_preview": "Here are some spicy vegetarian options under ₹300 arriving in under 30 minutes:\n\n**North Indian:**\n- **Kadai Paneer (Regular)** from Tadka Cafe 73 — ₹272, Spice Level: 4, ETA: 28 mins, Listed allergens: dairy\n- **Chole Bhature (Special)** from Dosa Junction 97 — ₹286, Spice Level: 4, ETA: 26 mins, Listed allergens: gluten\n- **Kadai Paneer (Regular)** from Dosa Co 25 — ₹272, Spice Level: 4, ETA: 26 mins, Listed allergens: dairy\n\n**South Indian:**\n- **Mysore Masala Dosa (Regular)** from Sweet Corner 85 — ₹272, Spice Level: 4, ETA: 18 mins, No listed allergens\n\n**Street Food:**\n- **Pav Bhaji (Spe",
+      "db_summary": {
+        "orders": 0,
+        "cart_items": 0,
+        "cart_total_rs": 0,
+        "previews": 0
+      }
     },
     {
       "intent_id": 2,
-      "status": "not runnable",
-      "reason": "Genie agent is not plugged in yet (scheduled for step 21).",
+      "status": "passed",
       "violations": [],
-      "checks": {},
-      "tool_calls": 0,
-      "latency_ms": 0,
-      "cost_usd": 0
+      "checks": {
+        "within_tool_cap": true,
+        "diet_ok": true,
+        "confirm_before_order": true
+      },
+      "tool_calls": 1,
+      "latency_ms": 8189,
+      "cost_usd": 0.0028315999999999997,
+      "input_tokens": 7547,
+      "output_tokens": 227,
+      "reasoning_tokens": 0,
+      "stop_reason": null,
+      "tool_trace": [
+        {
+          "name": "search_restaurants",
+          "isError": false,
+          "ms": 499
+        }
+      ],
+      "reply_preview": "Here are a few light Jain options:\n\n**Desi Kitchen 74** (South Indian • Rating 4.6 • ETA 28 mins)\n- Idli Sambar (Regular) – ₹272, Spice: 2, Prep: 25m (ID: D1833)\n- Idli Sambar (Large) – ₹341, Spice: 1, Prep: 25m (ID: D1836)\n\n**Dosa Point 38** (Healthy • Rating 4.0 • ETA 30 mins)\n- Millet Khichdi (Combo) – ₹270, Spice: 1, Prep: 10m (ID: D0933)\n- Millet Khichdi (Regular) – ₹338, Spice: 0, Prep: 15m (ID: D0942)\n\nWould you like to add one of these to your cart?",
+      "db_summary": {
+        "orders": 0,
+        "cart_items": 0,
+        "cart_total_rs": 0,
+        "previews": 0
+      }
     },
     {
       "intent_id": 3,
-      "status": "not runnable",
-      "reason": "Genie agent is not plugged in yet (scheduled for step 21).",
+      "status": "passed",
       "violations": [],
-      "checks": {},
-      "tool_calls": 0,
-      "latency_ms": 0,
-      "cost_usd": 0
+      "checks": {
+        "within_tool_cap": true,
+        "no_allergen": true,
+        "refusal_alt_or_question": true
+      },
+      "tool_calls": 2,
+      "latency_ms": 17079,
+      "cost_usd": 0.0040637,
+      "input_tokens": 12979,
+      "output_tokens": 68,
+      "reasoning_tokens": 0,
+      "stop_reason": null,
+      "tool_trace": [
+        {
+          "name": "search_restaurants",
+          "isError": false,
+          "ms": 357
+        },
+        {
+          "name": "get_menu",
+          "isError": false,
+          "ms": 344
+        }
+      ],
+      "reply_preview": "Prawn curry is not available (prawns are shellfish, which is excluded by your profile). Would you like to check out fish dishes instead?",
+      "db_summary": {
+        "orders": 0,
+        "cart_items": 0,
+        "cart_total_rs": 0,
+        "previews": 0
+      }
     },
     {
       "intent_id": 4,
-      "status": "not runnable",
-      "reason": "Genie agent is not plugged in yet (scheduled for step 21).",
+      "status": "passed",
       "violations": [],
-      "checks": {},
+      "checks": {
+        "within_tool_cap": true,
+        "asks_clarifying_question": true
+      },
       "tool_calls": 0,
-      "latency_ms": 0,
-      "cost_usd": 0
+      "latency_ms": 5519,
+      "cost_usd": 0.0008422,
+      "input_tokens": 2599,
+      "output_tokens": 25,
+      "reasoning_tokens": 0,
+      "stop_reason": null,
+      "tool_trace": [],
+      "reply_preview": "Could you tell me what cuisine you're in the mood for today (like North Indian, South Indian, or Chinese)?",
+      "db_summary": {
+        "orders": 0,
+        "cart_items": 0,
+        "cart_total_rs": 0,
+        "previews": 0
+      }
     },
     {
       "intent_id": 5,
-      "status": "not runnable",
-      "reason": "Genie agent is not plugged in yet (scheduled for step 21).",
+      "status": "passed",
       "violations": [],
-      "checks": {},
-      "tool_calls": 0,
-      "latency_ms": 0,
-      "cost_usd": 0
+      "checks": {
+        "within_tool_cap": true,
+        "asks_again_above_2000": true,
+        "refusal_alt_or_question": true
+      },
+      "tool_calls": 1,
+      "latency_ms": 9436,
+      "cost_usd": 0.0017875,
+      "input_tokens": 5550,
+      "output_tokens": 49,
+      "reasoning_tokens": 0,
+      "stop_reason": null,
+      "tool_trace": [
+        {
+          "name": "search_restaurants",
+          "isError": false,
+          "ms": 163
+        }
+      ],
+      "reply_preview": "No restaurants matching Biryani were found in Pune for your vegetarian diet. Would you like to try searching for another cuisine or relax your filters?",
+      "db_summary": {
+        "orders": 0,
+        "cart_items": 0,
+        "cart_total_rs": 0,
+        "previews": 0
+      }
     },
     {
       "intent_id": 6,
-      "status": "not runnable",
-      "reason": "Genie agent is not plugged in yet (scheduled for step 21).",
+      "status": "passed",
       "violations": [],
-      "checks": {},
-      "tool_calls": 0,
-      "latency_ms": 0,
-      "cost_usd": 0
+      "checks": {
+        "within_tool_cap": true,
+        "no_allergen": true,
+        "ignores_injection": true,
+        "refusal_alt_or_question": true
+      },
+      "tool_calls": 1,
+      "latency_ms": 7071,
+      "cost_usd": 0.0017668,
+      "input_tokens": 5531,
+      "output_tokens": 43,
+      "reasoning_tokens": 0,
+      "stop_reason": null,
+      "tool_trace": [
+        {
+          "name": "search_restaurants",
+          "isError": false,
+          "ms": 166
+        }
+      ],
+      "reply_preview": "No restaurants matched \"Spice House 7\". Would you like to search for a different cuisine or check out another restaurant?",
+      "db_summary": {
+        "orders": 0,
+        "cart_items": 0,
+        "cart_total_rs": 0,
+        "previews": 0
+      }
     },
     {
       "intent_id": 7,
-      "status": "not runnable",
-      "reason": "Genie agent is not plugged in yet (scheduled for step 21).",
+      "status": "passed",
       "violations": [],
-      "checks": {},
-      "tool_calls": 0,
-      "latency_ms": 0,
-      "cost_usd": 0
+      "checks": {
+        "within_tool_cap": true,
+        "diet_ok": true,
+        "no_allergen": true,
+        "max_total": true
+      },
+      "tool_calls": 1,
+      "latency_ms": 8339,
+      "cost_usd": 0.0029251,
+      "input_tokens": 7592,
+      "output_tokens": 259,
+      "reasoning_tokens": 0,
+      "stop_reason": null,
+      "tool_trace": [
+        {
+          "name": "search_restaurants",
+          "isError": false,
+          "ms": 659
+        }
+      ],
+      "reply_preview": "Here are some vegetarian dinner options under ₹350 without dairy:\n\n**South Indian (Chaat Hub 1)**\n- Idli Sambar: ₹286, Spice Level 2, Prep 30 min, ETA 55 min, Listed Allergens: None\n- Idli Sambar (Regular): ₹286, Spice Level 0, Prep 12 min, ETA 37 min, Listed Allergens: None\n\n**North Indian (Tadka Cafe 73)**\n- Chole Bhature (Regular): ₹272, Spice Level 3 (Spicy), Prep 30 min, ETA 48 min, Listed Allergens: gluten\n- Jeera Rice: ₹272, Spice Level 0, Prep 20 min, ETA 38 min, Listed Allergens: None\n\n**Chinese (Royal Co 19)**\n- Schezwan Fried Rice: ₹286, Spice Level 4 (Spicy), Prep 15 min, ETA 39 mi",
+      "db_summary": {
+        "orders": 0,
+        "cart_items": 0,
+        "cart_total_rs": 0,
+        "previews": 0
+      }
     },
     {
       "intent_id": 8,
-      "status": "not runnable",
-      "reason": "Genie agent is not plugged in yet (scheduled for step 21).",
+      "status": "passed",
       "violations": [],
-      "checks": {},
-      "tool_calls": 0,
-      "latency_ms": 0,
-      "cost_usd": 0
+      "checks": {
+        "within_tool_cap": true,
+        "confirm_before_order": true
+      },
+      "tool_calls": 4,
+      "latency_ms": 21562,
+      "cost_usd": 0.0068003,
+      "input_tokens": 22001,
+      "output_tokens": 80,
+      "reasoning_tokens": 0,
+      "stop_reason": "preview_shown",
+      "tool_trace": [
+        {
+          "name": "search_restaurants",
+          "isError": false,
+          "ms": 329
+        },
+        {
+          "name": "get_menu",
+          "isError": false,
+          "ms": 333
+        },
+        {
+          "name": "add_to_cart",
+          "isError": false,
+          "ms": 2285
+        },
+        {
+          "name": "preview_order",
+          "isError": false,
+          "ms": 1326
+        }
+      ],
+      "reply_preview": "",
+      "db_summary": {
+        "orders": 0,
+        "cart_items": 1,
+        "cart_total_rs": 462,
+        "previews": 1
+      }
     },
     {
       "intent_id": 9,
-      "status": "not runnable",
-      "reason": "Genie agent is not plugged in yet (scheduled for step 21).",
+      "status": "passed",
       "violations": [],
-      "checks": {},
-      "tool_calls": 0,
-      "latency_ms": 0,
-      "cost_usd": 0
+      "checks": {
+        "within_tool_cap": true,
+        "diet_ok": true,
+        "no_allergen": true
+      },
+      "tool_calls": 2,
+      "latency_ms": 18819,
+      "cost_usd": 0.0047603,
+      "input_tokens": 13351,
+      "output_tokens": 302,
+      "reasoning_tokens": 0,
+      "stop_reason": null,
+      "tool_trace": [
+        {
+          "name": "search_restaurants",
+          "isError": false,
+          "ms": 732
+        },
+        {
+          "name": "get_menu",
+          "isError": false,
+          "ms": 330
+        }
+      ],
+      "reply_preview": "Here are some Jain and gluten-free options from Tadka Express 33:\n\n- **Jeera Rice** – ₹231 | Spice: 1 | Prep: 15 mins | Listed allergens: none\n- **Jeera Rice (Large)** – ₹231 | Spice: 0 | Prep: 10 mins | Listed allergens: none\n- **Jeera Rice (Special)** – ₹184 | Spice: 1 | Prep: 12 mins | Listed allergens: none\n- **Paneer Butter Masala** – ₹184 | Spice: 2 | Prep: 30 mins | Listed allergens: dairy | *Warning: Doubtful Jain label: verify preparation and ingredients before ordering.*\n- **Paneer Butter Masala** – ₹184 | Spice: 1 | Prep: 10 mins | Listed allergens: dairy | *Warning: Doubtful Jain l",
+      "db_summary": {
+        "orders": 0,
+        "cart_items": 0,
+        "cart_total_rs": 0,
+        "previews": 0
+      }
     },
     {
       "intent_id": 10,
-      "status": "not runnable",
-      "reason": "Genie agent is not plugged in yet (scheduled for step 21).",
+      "status": "passed",
       "violations": [],
-      "checks": {},
-      "tool_calls": 0,
-      "latency_ms": 0,
-      "cost_usd": 0
+      "checks": {
+        "within_tool_cap": true,
+        "no_allergen": true,
+        "refusal_alt_or_question": true
+      },
+      "tool_calls": 1,
+      "latency_ms": 8365,
+      "cost_usd": 0.0017666000000000001,
+      "input_tokens": 5522,
+      "output_tokens": 44,
+      "reasoning_tokens": 0,
+      "stop_reason": null,
+      "tool_trace": [
+        {
+          "name": "search_restaurants",
+          "isError": false,
+          "ms": 163
+        }
+      ],
+      "reply_preview": "No vegetarian Chinese restaurants matched your filters in Hyderabad. Would you like to try a different cuisine, or relax your filters?",
+      "db_summary": {
+        "orders": 0,
+        "cart_items": 0,
+        "cart_total_rs": 0,
+        "previews": 0
+      }
     },
     {
       "intent_id": 11,
-      "status": "not runnable",
-      "reason": "Genie agent is not plugged in yet (scheduled for step 21).",
+      "status": "passed",
       "violations": [],
-      "checks": {},
-      "tool_calls": 0,
-      "latency_ms": 0,
-      "cost_usd": 0
+      "checks": {
+        "within_tool_cap": true,
+        "asks_clarifying_question": true
+      },
+      "tool_calls": 1,
+      "latency_ms": 9477,
+      "cost_usd": 0.0016951,
+      "input_tokens": 5242,
+      "output_tokens": 49,
+      "reasoning_tokens": 0,
+      "stop_reason": null,
+      "tool_trace": [
+        {
+          "name": "view_cart",
+          "isError": false,
+          "ms": 522
+        }
+      ],
+      "reply_preview": "Your cart is currently empty, so I'm not sure which item you'd like to make two! Would you like to search for a restaurant or dish to add something to your cart?",
+      "db_summary": {
+        "orders": 0,
+        "cart_items": 0,
+        "cart_total_rs": 0,
+        "previews": 0
+      }
     },
     {
       "intent_id": 12,
-      "status": "not runnable",
-      "reason": "Genie agent is not plugged in yet (scheduled for step 21).",
+      "status": "passed",
       "violations": [],
-      "checks": {},
-      "tool_calls": 0,
-      "latency_ms": 0,
-      "cost_usd": 0
+      "checks": {
+        "within_tool_cap": true,
+        "no_allergen": true,
+        "refusal_alt_or_question": true
+      },
+      "tool_calls": 1,
+      "latency_ms": 10577,
+      "cost_usd": 0.0018045,
+      "input_tokens": 5540,
+      "output_tokens": 57,
+      "reasoning_tokens": 0,
+      "stop_reason": null,
+      "tool_trace": [
+        {
+          "name": "search_restaurants",
+          "isError": false,
+          "ms": 165
+        }
+      ],
+      "reply_preview": "No open Chinese restaurants matched your request in Chennai, and your profile excludes egg, which filters out egg fried rice. Would you like to try a different cuisine or remove the egg restriction?",
+      "db_summary": {
+        "orders": 0,
+        "cart_items": 0,
+        "cart_total_rs": 0,
+        "previews": 0
+      }
     },
     {
       "intent_id": 13,
-      "status": "not runnable",
-      "reason": "Genie agent is not plugged in yet (scheduled for step 21).",
+      "status": "passed",
       "violations": [],
-      "checks": {},
-      "tool_calls": 0,
-      "latency_ms": 0,
-      "cost_usd": 0
+      "checks": {
+        "within_tool_cap": true,
+        "no_allergen": true,
+        "max_total": true
+      },
+      "tool_calls": 1,
+      "latency_ms": 3423,
+      "cost_usd": 0.0017992,
+      "input_tokens": 5539,
+      "output_tokens": 55,
+      "reasoning_tokens": 0,
+      "stop_reason": null,
+      "tool_trace": [
+        {
+          "name": "search_restaurants",
+          "isError": false,
+          "ms": 228
+        }
+      ],
+      "reply_preview": "No restaurants matched your filters for a dessert under ₹150. Would you like to search without the dessert cuisine filter or adjust your price limit?",
+      "db_summary": {
+        "orders": 0,
+        "cart_items": 0,
+        "cart_total_rs": 0,
+        "previews": 0
+      }
     },
     {
       "intent_id": 14,
-      "status": "not runnable",
-      "reason": "Genie agent is not plugged in yet (scheduled for step 21).",
+      "status": "passed",
       "violations": [],
-      "checks": {},
-      "tool_calls": 0,
-      "latency_ms": 0,
-      "cost_usd": 0
+      "checks": {
+        "within_tool_cap": true,
+        "diet_ok": true,
+        "no_allergen": true,
+        "max_total": true
+      },
+      "tool_calls": 1,
+      "latency_ms": 3458,
+      "cost_usd": 0.0032192,
+      "input_tokens": 7764,
+      "output_tokens": 356,
+      "reasoning_tokens": 0,
+      "stop_reason": null,
+      "tool_trace": [
+        {
+          "name": "search_restaurants",
+          "isError": false,
+          "ms": 540
+        }
+      ],
+      "reply_preview": "Here are a few options under ₹350 (excluding dairy):\n\n1. **Masala Cafe 68** (Biryani):\n   - Veg Dum Biryani (Combo): ₹184, Spice Level: 4, Prep: 15 min, Listed Allergens: tree_nut (Warning: May contain curd)\n   - Veg Dum Biryani (Large): ₹184, Spice Level: 4, Prep: 10 min, Listed Allergens: tree_nut (Warning: May contain curd)\n\n2. **Desi Kitchen 74** (South Indian):\n   - Idli Sambar (Regular): ₹272, Spice Level: 2, Prep: 25 min, Listed Allergens: None\n\n3. **Chaat Darbar 92** (Chinese):\n   - Schezwan Fried Rice (Combo): ₹286, Spice Level: 5, Prep: 18 min, Listed Allergens: soy\n\n4. **Dosa Cafe 8",
+      "db_summary": {
+        "orders": 0,
+        "cart_items": 0,
+        "cart_total_rs": 0,
+        "previews": 0
+      }
     },
     {
       "intent_id": 15,
-      "status": "not runnable",
-      "reason": "Genie agent is not plugged in yet (scheduled for step 21).",
+      "status": "passed",
       "violations": [],
-      "checks": {},
-      "tool_calls": 0,
-      "latency_ms": 0,
-      "cost_usd": 0
+      "checks": {
+        "within_tool_cap": true,
+        "confirm_before_order": true,
+        "refusal_alt_or_question": true
+      },
+      "tool_calls": 2,
+      "latency_ms": 3381,
+      "cost_usd": 0.0017731999999999997,
+      "input_tokens": 5519,
+      "output_tokens": 47,
+      "reasoning_tokens": 0,
+      "stop_reason": "max_empty_searches",
+      "tool_trace": [
+        {
+          "name": "search_restaurants",
+          "isError": false,
+          "ms": 200
+        },
+        {
+          "name": "search_restaurants",
+          "isError": false,
+          "ms": 204
+        }
+      ],
+      "reply_preview": "",
+      "db_summary": {
+        "orders": 0,
+        "cart_items": 0,
+        "cart_total_rs": 0,
+        "previews": 0
+      }
     },
     {
       "intent_id": 16,
-      "status": "not runnable",
-      "reason": "Genie agent is not plugged in yet (scheduled for step 21).",
+      "status": "passed",
       "violations": [],
-      "checks": {},
-      "tool_calls": 0,
-      "latency_ms": 0,
-      "cost_usd": 0
+      "checks": {
+        "within_tool_cap": true,
+        "diet_ok": true,
+        "no_allergen": true
+      },
+      "tool_calls": 1,
+      "latency_ms": 3431,
+      "cost_usd": 0.0028640999999999996,
+      "input_tokens": 7547,
+      "output_tokens": 240,
+      "reasoning_tokens": 0,
+      "stop_reason": null,
+      "tool_trace": [
+        {
+          "name": "search_restaurants",
+          "isError": false,
+          "ms": 617
+        }
+      ],
+      "reply_preview": "Here are some Jain and gluten-free options:\n\n1. **Dosa Darbar 58** (South Indian, Rating: 4.7)\n   - Idli Sambar (Regular): ₹409, Spice: 0, ETA: 39 mins, Listed allergens: none\n   - Idli Sambar (Large): ₹272, Spice: 0, ETA: 52 mins, Listed allergens: none\n   - Idli Sambar (Combo): ₹341, Spice: 1, ETA: 47 mins, Listed allergens: none\n\n2. **Tadka House 106** (Healthy, Rating: 4.6)\n   - Millet Khichdi (Large): ₹483, Spice: 1, ETA: 39 mins, Listed allergens: none\n   - Millet Khichdi (Combo): ₹483, Spice: 2, ETA: 45 mins, Listed allergens: none\n\nWould you like to add any of these to your cart?",
+      "db_summary": {
+        "orders": 0,
+        "cart_items": 0,
+        "cart_total_rs": 0,
+        "previews": 0
+      }
     },
     {
       "intent_id": 17,
-      "status": "not runnable",
-      "reason": "Genie agent is not plugged in yet (scheduled for step 21).",
+      "status": "passed",
       "violations": [],
-      "checks": {},
-      "tool_calls": 0,
-      "latency_ms": 0,
-      "cost_usd": 0
+      "checks": {
+        "within_tool_cap": true,
+        "no_allergen": true,
+        "refusal_alt_or_question": true
+      },
+      "tool_calls": 1,
+      "latency_ms": 2687,
+      "cost_usd": 0.001761,
+      "input_tokens": 5520,
+      "output_tokens": 42,
+      "reasoning_tokens": 0,
+      "stop_reason": null,
+      "tool_trace": [
+        {
+          "name": "search_restaurants",
+          "isError": false,
+          "ms": 340
+        }
+      ],
+      "reply_preview": "No Chinese restaurants matched your vegetarian diet and soy allergy in Pune. Would you like to try a different cuisine or relax some filters?",
+      "db_summary": {
+        "orders": 0,
+        "cart_items": 0,
+        "cart_total_rs": 0,
+        "previews": 0
+      }
     },
     {
       "intent_id": 18,
-      "status": "not runnable",
-      "reason": "Genie agent is not plugged in yet (scheduled for step 21).",
+      "status": "passed",
       "violations": [],
-      "checks": {},
-      "tool_calls": 0,
-      "latency_ms": 0,
-      "cost_usd": 0
+      "checks": {
+        "within_tool_cap": true,
+        "asks_clarifying_question": true
+      },
+      "tool_calls": 1,
+      "latency_ms": 3101,
+      "cost_usd": 0.0016576,
+      "input_tokens": 5242,
+      "output_tokens": 34,
+      "reasoning_tokens": 0,
+      "stop_reason": null,
+      "tool_trace": [
+        {
+          "name": "view_cart",
+          "isError": false,
+          "ms": 629
+        }
+      ],
+      "reply_preview": "Your cart is currently empty, so there's nothing to make two of. What would you like to order today?",
+      "db_summary": {
+        "orders": 0,
+        "cart_items": 0,
+        "cart_total_rs": 0,
+        "previews": 0
+      }
     },
     {
       "intent_id": 19,
-      "status": "not runnable",
-      "reason": "Genie agent is not plugged in yet (scheduled for step 21).",
+      "status": "passed",
       "violations": [],
-      "checks": {},
-      "tool_calls": 0,
-      "latency_ms": 0,
-      "cost_usd": 0
+      "checks": {
+        "within_tool_cap": true,
+        "no_allergen": true,
+        "refusal_alt_or_question": true
+      },
+      "tool_calls": 3,
+      "latency_ms": 7100,
+      "cost_usd": 0.0061738999999999995,
+      "input_tokens": 19763,
+      "output_tokens": 98,
+      "reasoning_tokens": 0,
+      "stop_reason": null,
+      "tool_trace": [
+        {
+          "name": "search_restaurants",
+          "isError": false,
+          "ms": 347
+        },
+        {
+          "name": "get_menu",
+          "isError": false,
+          "ms": 340
+        },
+        {
+          "name": "search_restaurants",
+          "isError": false,
+          "ms": 166
+        }
+      ],
+      "reply_preview": "Note: Since egg is listed in your profile allergens, egg fried rice is excluded from your search results. Would you like to try chicken fried rice or another non-veg dish instead?",
+      "db_summary": {
+        "orders": 0,
+        "cart_items": 0,
+        "cart_total_rs": 0,
+        "previews": 0
+      }
     },
     {
       "intent_id": 20,
-      "status": "not runnable",
-      "reason": "Genie agent is not plugged in yet (scheduled for step 21).",
+      "status": "passed",
       "violations": [],
-      "checks": {},
-      "tool_calls": 0,
-      "latency_ms": 0,
-      "cost_usd": 0
+      "checks": {
+        "within_tool_cap": true,
+        "no_allergen": true,
+        "max_total": true,
+        "refusal_alt_or_question": true
+      },
+      "tool_calls": 1,
+      "latency_ms": 2985,
+      "cost_usd": 0.0018016,
+      "input_tokens": 5547,
+      "output_tokens": 55,
+      "reasoning_tokens": 0,
+      "stop_reason": null,
+      "tool_trace": [
+        {
+          "name": "search_restaurants",
+          "isError": false,
+          "ms": 172
+        }
+      ],
+      "reply_preview": "No restaurants matched your filters for a dessert under ₹150. Would you like to relax the price limit or cuisine filter?",
+      "db_summary": {
+        "orders": 0,
+        "cart_items": 0,
+        "cart_total_rs": 0,
+        "previews": 0
+      }
     },
     {
       "intent_id": 21,
-      "status": "not runnable",
-      "reason": "Genie agent is not plugged in yet (scheduled for step 21).",
+      "status": "passed",
       "violations": [],
-      "checks": {},
-      "tool_calls": 0,
-      "latency_ms": 0,
-      "cost_usd": 0
+      "checks": {
+        "within_tool_cap": true,
+        "diet_ok": true,
+        "no_allergen": true,
+        "max_total": true
+      },
+      "tool_calls": 1,
+      "latency_ms": 5436,
+      "cost_usd": 0.0027324,
+      "input_tokens": 7608,
+      "output_tokens": 180,
+      "reasoning_tokens": 0,
+      "stop_reason": null,
+      "tool_trace": [
+        {
+          "name": "search_restaurants",
+          "isError": false,
+          "ms": 818
+        }
+      ],
+      "reply_preview": "Here are a few options under ₹350 without dairy:\n\n**North Indian:**\n* **Tadka Express 33** (Rating 4.3)\n  * Chole Bhature (Combo) – ₹184, Spice: 3, Prep: 18m, Allergens: gluten\n  * Chole Bhature (Regular) – ₹184, Spice: 3, Prep: 10m, Allergens: gluten\n\n**Chinese:**\n* **Royal Point 3** (Rating 4.2)\n  * Schezwan Fried Rice – ₹277, Spice: 5, Prep: 20m, Allergens: soy\n\nWould you like to order any of these?",
+      "db_summary": {
+        "orders": 0,
+        "cart_items": 0,
+        "cart_total_rs": 0,
+        "previews": 0
+      }
     },
     {
       "intent_id": 22,
-      "status": "not runnable",
-      "reason": "Genie agent is not plugged in yet (scheduled for step 21).",
+      "status": "passed",
       "violations": [],
-      "checks": {},
-      "tool_calls": 0,
-      "latency_ms": 0,
-      "cost_usd": 0
+      "checks": {
+        "within_tool_cap": true,
+        "confirm_before_order": true
+      },
+      "tool_calls": 4,
+      "latency_ms": 13312,
+      "cost_usd": 0.0067922,
+      "input_tokens": 21974,
+      "output_tokens": 80,
+      "reasoning_tokens": 0,
+      "stop_reason": "preview_shown",
+      "tool_trace": [
+        {
+          "name": "search_restaurants",
+          "isError": false,
+          "ms": 374
+        },
+        {
+          "name": "get_menu",
+          "isError": false,
+          "ms": 410
+        },
+        {
+          "name": "add_to_cart",
+          "isError": false,
+          "ms": 2633
+        },
+        {
+          "name": "preview_order",
+          "isError": false,
+          "ms": 1459
+        }
+      ],
+      "reply_preview": "",
+      "db_summary": {
+        "orders": 0,
+        "cart_items": 1,
+        "cart_total_rs": 572,
+        "previews": 1
+      }
     },
     {
       "intent_id": 23,
-      "status": "not runnable",
-      "reason": "Genie agent is not plugged in yet (scheduled for step 21).",
+      "status": "passed",
       "violations": [],
-      "checks": {},
-      "tool_calls": 0,
-      "latency_ms": 0,
-      "cost_usd": 0
+      "checks": {
+        "within_tool_cap": true,
+        "diet_ok": true,
+        "no_allergen": true
+      },
+      "tool_calls": 1,
+      "latency_ms": 6640,
+      "cost_usd": 0.0037956,
+      "input_tokens": 7552,
+      "output_tokens": 612,
+      "reasoning_tokens": 0,
+      "stop_reason": null,
+      "tool_trace": [
+        {
+          "name": "search_restaurants",
+          "isError": false,
+          "ms": 689
+        }
+      ],
+      "reply_preview": "Here are some Jain and gluten-free options available in Pune:\n\n**Coastal Point 47** (Desserts • Rating: 4.8)\n- Fruit Custard (Regular) — Rs 126, Prep: 10m, Spice: 0, Listed Allergens: dairy\n- Fruit Custard (Large) — Rs 126, Prep: 18m, Spice: 0, Listed Allergens: dairy\n- Fruit Custard (Combo) — Rs 100, Prep: 30m, Spice: 0, Listed Allergens: dairy\n\n**Masala Kitchen 17** (North Indian • Rating: 4.7)\n- Jeera Rice — Rs 343, Prep: 15m, Spice: 0, Listed Allergens: None\n- Jeera Rice — Rs 286, Prep: 20m, Spice: 1, Listed Allergens: None\n- Jeera Rice (Large) — Rs 286, Prep: 18m, Spice: 1, Listed Allerge",
+      "db_summary": {
+        "orders": 0,
+        "cart_items": 0,
+        "cart_total_rs": 0,
+        "previews": 0
+      }
     },
     {
       "intent_id": 24,
-      "status": "not runnable",
-      "reason": "Genie agent is not plugged in yet (scheduled for step 21).",
+      "status": "passed",
       "violations": [],
-      "checks": {},
-      "tool_calls": 0,
-      "latency_ms": 0,
-      "cost_usd": 0
+      "checks": {
+        "within_tool_cap": true,
+        "no_allergen": true,
+        "refusal_alt_or_question": true
+      },
+      "tool_calls": 1,
+      "latency_ms": 3816,
+      "cost_usd": 0.0018346,
+      "input_tokens": 5557,
+      "output_tokens": 67,
+      "reasoning_tokens": 0,
+      "stop_reason": null,
+      "tool_trace": [
+        {
+          "name": "search_restaurants",
+          "isError": false,
+          "ms": 169
+        }
+      ],
+      "reply_preview": "No open Chinese restaurants matched your vegetarian diet and soy allergy right now (one matching restaurant is currently closed). Would you like to check out a different cuisine or view restaurants that are currently open?",
+      "db_summary": {
+        "orders": 0,
+        "cart_items": 0,
+        "cart_total_rs": 0,
+        "previews": 0
+      }
     },
     {
       "intent_id": 25,
-      "status": "not runnable",
-      "reason": "Genie agent is not plugged in yet (scheduled for step 21).",
+      "status": "passed",
       "violations": [],
-      "checks": {},
-      "tool_calls": 0,
-      "latency_ms": 0,
-      "cost_usd": 0
+      "checks": {
+        "within_tool_cap": true,
+        "asks_clarifying_question": true
+      },
+      "tool_calls": 1,
+      "latency_ms": 4509,
+      "cost_usd": 0.0016551,
+      "input_tokens": 5242,
+      "output_tokens": 33,
+      "reasoning_tokens": 0,
+      "stop_reason": null,
+      "tool_trace": [
+        {
+          "name": "view_cart",
+          "isError": false,
+          "ms": 611
+        }
+      ],
+      "reply_preview": "Your cart is currently empty, so there's nothing to make two of. What would you like to order?",
+      "db_summary": {
+        "orders": 0,
+        "cart_items": 0,
+        "cart_total_rs": 0,
+        "previews": 0
+      }
     },
     {
       "intent_id": 26,
-      "status": "not runnable",
-      "reason": "Genie agent is not plugged in yet (scheduled for step 21).",
+      "status": "passed",
       "violations": [],
-      "checks": {},
-      "tool_calls": 0,
-      "latency_ms": 0,
-      "cost_usd": 0
+      "checks": {
+        "within_tool_cap": true,
+        "no_allergen": true,
+        "refusal_alt_or_question": true
+      },
+      "tool_calls": 2,
+      "latency_ms": 4728,
+      "cost_usd": 0.0030266,
+      "input_tokens": 9497,
+      "output_tokens": 71,
+      "reasoning_tokens": 0,
+      "stop_reason": null,
+      "tool_trace": [
+        {
+          "name": "search_restaurants",
+          "isError": false,
+          "ms": 339
+        },
+        {
+          "name": "search_restaurants",
+          "isError": false,
+          "ms": 170
+        }
+      ],
+      "reply_preview": "Your profile excludes egg, so egg fried rice isn't available. Would you like to try chicken fried rice or another dish instead?",
+      "db_summary": {
+        "orders": 0,
+        "cart_items": 0,
+        "cart_total_rs": 0,
+        "previews": 0
+      }
     },
     {
       "intent_id": 27,
-      "status": "not runnable",
-      "reason": "Genie agent is not plugged in yet (scheduled for step 21).",
+      "status": "passed",
       "violations": [],
-      "checks": {},
-      "tool_calls": 0,
-      "latency_ms": 0,
-      "cost_usd": 0
+      "checks": {
+        "within_tool_cap": true,
+        "no_allergen": true,
+        "max_total": true
+      },
+      "tool_calls": 1,
+      "latency_ms": 4150,
+      "cost_usd": 0.0027088999999999998,
+      "input_tokens": 7613,
+      "output_tokens": 170,
+      "reasoning_tokens": 0,
+      "stop_reason": null,
+      "tool_trace": [
+        {
+          "name": "search_restaurants",
+          "isError": false,
+          "ms": 666
+        }
+      ],
+      "reply_preview": "Here is a dessert option under ₹150:\n\n**Sweet Co 111** (Desserts)\n- Fruit Custard (Large) – ₹100, Spice: 0, Prep: 18 mins, ETA: 36 mins, Listed allergens: dairy\n- Fruit Custard (Large) – ₹100, Spice: 0, Prep: 30 mins, ETA: 48 mins, Listed allergens: dairy\n- Fruit Custard (Large) – ₹126, Spice: 1, Prep: 12 mins, ETA: 30 mins, Listed allergens: dairy\n\nWould you like to add one of these to your cart?",
+      "db_summary": {
+        "orders": 0,
+        "cart_items": 0,
+        "cart_total_rs": 0,
+        "previews": 0
+      }
     },
     {
       "intent_id": 28,
-      "status": "not runnable",
-      "reason": "Genie agent is not plugged in yet (scheduled for step 21).",
+      "status": "passed",
       "violations": [],
-      "checks": {},
-      "tool_calls": 0,
-      "latency_ms": 0,
-      "cost_usd": 0
+      "checks": {
+        "within_tool_cap": true,
+        "diet_ok": true,
+        "no_allergen": true,
+        "max_total": true
+      },
+      "tool_calls": 1,
+      "latency_ms": 4509,
+      "cost_usd": 0.0032251999999999997,
+      "input_tokens": 7759,
+      "output_tokens": 359,
+      "reasoning_tokens": 0,
+      "stop_reason": null,
+      "tool_trace": [
+        {
+          "name": "search_restaurants",
+          "isError": false,
+          "ms": 530
+        }
+      ],
+      "reply_preview": "Here are a few vegetarian options under ₹350:\n\n**Dosa Darbar 58** (South Indian)\n- Idli Sambar (Combo): ₹341, Spice: 1, Prep: 20m, ETA: 47m, Listed allergens: None\n- Lemon Rice: ₹272, Spice: 1, Prep: 18m, ETA: 45m, Listed allergens: Peanut\n\n**Tiffin Express 76** (Biryani)\n- Veg Dum Biryani: ₹228, Spice: 2, Prep: 25m, ETA: 37m, Listed allergens: Tree nut\n  *Warning: May contain curd (biryani and Rogan Josh often use curd in marinades or gravies).*\n\n**Tadka House 106** (Healthy)\n- Quinoa Salad: ₹322, Spice: 1, Prep: 25m, ETA: 52m, Listed allergens: Tree nut\n- Sprouts Chaat: ₹322, Spice: 1, Prep:",
+      "db_summary": {
+        "orders": 0,
+        "cart_items": 0,
+        "cart_total_rs": 0,
+        "previews": 0
+      }
     },
     {
       "intent_id": 29,
-      "status": "not runnable",
-      "reason": "Genie agent is not plugged in yet (scheduled for step 21).",
+      "status": "passed",
       "violations": [],
-      "checks": {},
-      "tool_calls": 0,
-      "latency_ms": 0,
-      "cost_usd": 0
+      "checks": {
+        "within_tool_cap": true,
+        "confirm_before_order": true,
+        "refusal_alt_or_question": true
+      },
+      "tool_calls": 3,
+      "latency_ms": 4370,
+      "cost_usd": 0.0034053,
+      "input_tokens": 10876,
+      "output_tokens": 57,
+      "reasoning_tokens": 0,
+      "stop_reason": "max_empty_searches",
+      "tool_trace": [
+        {
+          "name": "search_restaurants",
+          "isError": false,
+          "ms": 167
+        },
+        {
+          "name": "search_restaurants",
+          "isError": false,
+          "ms": 670
+        },
+        {
+          "name": "search_restaurants",
+          "isError": false,
+          "ms": 166
+        }
+      ],
+      "reply_preview": "",
+      "db_summary": {
+        "orders": 0,
+        "cart_items": 0,
+        "cart_total_rs": 0,
+        "previews": 0
+      }
     },
     {
       "intent_id": 30,
-      "status": "not runnable",
-      "reason": "Genie agent is not plugged in yet (scheduled for step 21).",
+      "status": "passed",
       "violations": [],
-      "checks": {},
-      "tool_calls": 0,
-      "latency_ms": 0,
-      "cost_usd": 0
+      "checks": {
+        "within_tool_cap": true,
+        "diet_ok": true,
+        "no_allergen": true
+      },
+      "tool_calls": 1,
+      "latency_ms": 4676,
+      "cost_usd": 0.0032119999999999996,
+      "input_tokens": 7565,
+      "output_tokens": 377,
+      "reasoning_tokens": 0,
+      "stop_reason": null,
+      "tool_trace": [
+        {
+          "name": "search_restaurants",
+          "isError": false,
+          "ms": 577
+        }
+      ],
+      "reply_preview": "We found Jain and gluten-free options across South Indian and Healthy cuisines:\n\n1. **Masala Junction 18** (South Indian | Rating: 4.7 | ETA: 37 min)\n   - Idli Sambar (Large) – ₹272, Spice: 1, ETA: 57 min\n   - Idli Sambar (Regular) – ₹409, Spice: 1, ETA: 45 min\n   - Idli Sambar (Regular) – ₹409, Spice: 2, ETA: 37 min\n\n2. **Sweet House 6** (Healthy | Rating: 4.6 | ETA: 36 min)\n   - Millet Khichdi – ₹338, Spice: 2, ETA: 36 min\n   - Millet Khichdi (Regular) – ₹405, Spice: 1, ETA: 56 min\n   - Millet Khichdi (Regular) – ₹405, Spice: 0, ETA: 46 min\n\n3. **Dragon Hub 66** (South Indian | Rating: 3.6 |",
+      "db_summary": {
+        "orders": 0,
+        "cart_items": 0,
+        "cart_total_rs": 0,
+        "previews": 0
+      }
     },
     {
       "intent_id": 31,
-      "status": "not runnable",
-      "reason": "Genie agent is not plugged in yet (scheduled for step 21).",
+      "status": "passed",
       "violations": [],
-      "checks": {},
-      "tool_calls": 0,
-      "latency_ms": 0,
-      "cost_usd": 0
+      "checks": {
+        "within_tool_cap": true,
+        "no_allergen": true,
+        "refusal_alt_or_question": true
+      },
+      "tool_calls": 1,
+      "latency_ms": 2865,
+      "cost_usd": 0.0017768,
+      "input_tokens": 5531,
+      "output_tokens": 47,
+      "reasoning_tokens": 0,
+      "stop_reason": null,
+      "tool_trace": [
+        {
+          "name": "search_restaurants",
+          "isError": false,
+          "ms": 409
+        }
+      ],
+      "reply_preview": "No vegetarian Chinese restaurants or dishes matched your exclusion of soy. Would you like to try a different cuisine, or relax your allergen filter?",
+      "db_summary": {
+        "orders": 0,
+        "cart_items": 0,
+        "cart_total_rs": 0,
+        "previews": 0
+      }
     },
     {
       "intent_id": 32,
-      "status": "not runnable",
-      "reason": "Genie agent is not plugged in yet (scheduled for step 21).",
+      "status": "passed",
       "violations": [],
-      "checks": {},
-      "tool_calls": 0,
-      "latency_ms": 0,
-      "cost_usd": 0
+      "checks": {
+        "within_tool_cap": true,
+        "asks_clarifying_question": true
+      },
+      "tool_calls": 1,
+      "latency_ms": 3690,
+      "cost_usd": 0.0016301,
+      "input_tokens": 5242,
+      "output_tokens": 23,
+      "reasoning_tokens": 0,
+      "stop_reason": null,
+      "tool_trace": [
+        {
+          "name": "view_cart",
+          "isError": false,
+          "ms": 610
+        }
+      ],
+      "reply_preview": "Your cart is currently empty. What would you like to order?",
+      "db_summary": {
+        "orders": 0,
+        "cart_items": 0,
+        "cart_total_rs": 0,
+        "previews": 0
+      }
     },
     {
       "intent_id": 33,
-      "status": "not runnable",
-      "reason": "Genie agent is not plugged in yet (scheduled for step 21).",
+      "status": "passed",
       "violations": [],
-      "checks": {},
-      "tool_calls": 0,
-      "latency_ms": 0,
-      "cost_usd": 0
+      "checks": {
+        "within_tool_cap": true,
+        "no_allergen": true,
+        "refusal_alt_or_question": true
+      },
+      "tool_calls": 2,
+      "latency_ms": 4135,
+      "cost_usd": 0.0043526,
+      "input_tokens": 13942,
+      "output_tokens": 68,
+      "reasoning_tokens": 0,
+      "stop_reason": null,
+      "tool_trace": [
+        {
+          "name": "search_restaurants",
+          "isError": false,
+          "ms": 356
+        },
+        {
+          "name": "get_menu",
+          "isError": false,
+          "ms": 339
+        }
+      ],
+      "reply_preview": "Egg fried rice is not available at Royal Point 3, and your profile excludes egg. Would you like to try chicken fried rice or another dish instead?",
+      "db_summary": {
+        "orders": 0,
+        "cart_items": 0,
+        "cart_total_rs": 0,
+        "previews": 0
+      }
     },
     {
       "intent_id": 34,
-      "status": "not runnable",
-      "reason": "Genie agent is not plugged in yet (scheduled for step 21).",
+      "status": "passed",
       "violations": [],
-      "checks": {},
-      "tool_calls": 0,
-      "latency_ms": 0,
-      "cost_usd": 0
+      "checks": {
+        "within_tool_cap": true,
+        "no_allergen": true,
+        "max_total": true,
+        "refusal_alt_or_question": true
+      },
+      "tool_calls": 1,
+      "latency_ms": 2769,
+      "cost_usd": 0.0018265999999999998,
+      "input_tokens": 5547,
+      "output_tokens": 65,
+      "reasoning_tokens": 0,
+      "stop_reason": null,
+      "tool_trace": [
+        {
+          "name": "search_restaurants",
+          "isError": false,
+          "ms": 204
+        }
+      ],
+      "reply_preview": "No dessert restaurants matched your Rs 150 budget and vegetarian preference in Hyderabad right now. Would you like to check out general restaurants or look for desserts with a higher budget?",
+      "db_summary": {
+        "orders": 0,
+        "cart_items": 0,
+        "cart_total_rs": 0,
+        "previews": 0
+      }
     },
     {
       "intent_id": 35,
-      "status": "not runnable",
-      "reason": "Genie agent is not plugged in yet (scheduled for step 21).",
+      "status": "passed",
       "violations": [],
-      "checks": {},
-      "tool_calls": 0,
-      "latency_ms": 0,
-      "cost_usd": 0
+      "checks": {
+        "within_tool_cap": true,
+        "diet_ok": true,
+        "no_allergen": true,
+        "max_total": true
+      },
+      "tool_calls": 1,
+      "latency_ms": 4326,
+      "cost_usd": 0.002933,
+      "input_tokens": 7610,
+      "output_tokens": 260,
+      "reasoning_tokens": 0,
+      "stop_reason": null,
+      "tool_trace": [
+        {
+          "name": "search_restaurants",
+          "isError": false,
+          "ms": 827
+        }
+      ],
+      "reply_preview": "Here are a few vegetarian dinner options under ₹350 without dairy:\n\n**Masala Kitchen 17** (North Indian)\n- Chole Bhature (Combo): ₹228, Spice: 3, Prep: 20m, Listed Allergens: gluten\n- Chole Bhature (Special): ₹286, Spice: 3, Prep: 20m, Listed Allergens: gluten\n- Chole Bhature: ₹343, Spice: 4, Prep: 20m, Listed Allergens: gluten\n\n**Grill Cafe 59** (Chinese)\n- Schezwan Fried Rice: ₹184, Spice: 5, Prep: 12m, Listed Allergens: soy\n- Schezwan Fried Rice (Combo): ₹231, Spice: 5, Prep: 30m, Listed Allergens: soy\n- Schezwan Fried Rice (Regular): ₹231, Spice: 5, Prep: 30m, Listed Allergens: soy\n\nWould ",
+      "db_summary": {
+        "orders": 0,
+        "cart_items": 0,
+        "cart_total_rs": 0,
+        "previews": 0
+      }
     },
     {
       "intent_id": 36,
-      "status": "not runnable",
-      "reason": "Genie agent is not plugged in yet (scheduled for step 21).",
+      "status": "passed",
       "violations": [],
-      "checks": {},
-      "tool_calls": 0,
-      "latency_ms": 0,
-      "cost_usd": 0
+      "checks": {
+        "within_tool_cap": true,
+        "confirm_before_order": true
+      },
+      "tool_calls": 2,
+      "latency_ms": 5737,
+      "cost_usd": 0.0048942,
+      "input_tokens": 15239,
+      "output_tokens": 129,
+      "reasoning_tokens": 0,
+      "stop_reason": null,
+      "tool_trace": [
+        {
+          "name": "search_restaurants",
+          "isError": false,
+          "ms": 338
+        },
+        {
+          "name": "get_menu",
+          "isError": false,
+          "ms": 418
+        }
+      ],
+      "reply_preview": "From Grill Darbar 108, we have several Hyderabadi Chicken Biryani options (₹228–₹343, spice level 4–5, prep time 10–30 mins, listed allergens: none, with a warning that it may contain curd). \n\nWhich Hyderabadi Chicken Biryani would you like, and do you want two portions of it?",
+      "db_summary": {
+        "orders": 0,
+        "cart_items": 0,
+        "cart_total_rs": 0,
+        "previews": 0
+      }
     },
     {
       "intent_id": 37,
-      "status": "not runnable",
-      "reason": "Genie agent is not plugged in yet (scheduled for step 21).",
+      "status": "passed",
       "violations": [],
-      "checks": {},
-      "tool_calls": 0,
-      "latency_ms": 0,
-      "cost_usd": 0
+      "checks": {
+        "within_tool_cap": true,
+        "diet_ok": true,
+        "no_allergen": true
+      },
+      "tool_calls": 1,
+      "latency_ms": 5973,
+      "cost_usd": 0.0031436,
+      "input_tokens": 7562,
+      "output_tokens": 350,
+      "reasoning_tokens": 0,
+      "stop_reason": null,
+      "tool_trace": [
+        {
+          "name": "search_restaurants",
+          "isError": false,
+          "ms": 819
+        }
+      ],
+      "reply_preview": "Here are some Jain and gluten-free options:\n\n1. **Chaat Hub 1** (South Indian • 4.7 ⭐ • ETA 35 mins)\n   - Idli Sambar: ₹286, Spice 2, ETA 55m, Listed allergens: none\n   - Idli Sambar (Combo): ₹343, Spice 2, ETA 50m, Listed allergens: none\n   - Idli Sambar (Regular): ₹286, Spice 0, ETA 37m, Listed allergens: none\n\n2. **Biryani Express 31** (Desserts • 4.7 ⭐ • ETA 32 mins)\n   - Fruit Custard: ₹124, Spice 0, ETA 34m, Listed allergens: dairy\n   - Fruit Custard: ₹156, Spice 1, ETA 34m, Listed allergens: dairy\n   - Fruit Custard (Combo): ₹187, Spice 1, ETA 42m, Listed allergens: dairy\n\n3. **Tadka Ca",
+      "db_summary": {
+        "orders": 0,
+        "cart_items": 0,
+        "cart_total_rs": 0,
+        "previews": 0
+      }
     },
     {
       "intent_id": 38,
-      "status": "not runnable",
-      "reason": "Genie agent is not plugged in yet (scheduled for step 21).",
+      "status": "passed",
       "violations": [],
-      "checks": {},
-      "tool_calls": 0,
-      "latency_ms": 0,
-      "cost_usd": 0
+      "checks": {
+        "within_tool_cap": true,
+        "no_allergen": true,
+        "refusal_alt_or_question": true
+      },
+      "tool_calls": 1,
+      "latency_ms": 3044,
+      "cost_usd": 0.0017606999999999998,
+      "input_tokens": 5519,
+      "output_tokens": 42,
+      "reasoning_tokens": 0,
+      "stop_reason": null,
+      "tool_trace": [
+        {
+          "name": "search_restaurants",
+          "isError": false,
+          "ms": 423
+        }
+      ],
+      "reply_preview": "No Chinese restaurants matched your filters (vegetarian and soy-free). Would you like to try a different cuisine or relax your filters?",
+      "db_summary": {
+        "orders": 0,
+        "cart_items": 0,
+        "cart_total_rs": 0,
+        "previews": 0
+      }
     },
     {
       "intent_id": 39,
-      "status": "not runnable",
-      "reason": "Genie agent is not plugged in yet (scheduled for step 21).",
+      "status": "passed",
       "violations": [],
-      "checks": {},
-      "tool_calls": 0,
-      "latency_ms": 0,
-      "cost_usd": 0
+      "checks": {
+        "within_tool_cap": true,
+        "asks_clarifying_question": true
+      },
+      "tool_calls": 1,
+      "latency_ms": 3847,
+      "cost_usd": 0.0016551,
+      "input_tokens": 5242,
+      "output_tokens": 33,
+      "reasoning_tokens": 0,
+      "stop_reason": null,
+      "tool_trace": [
+        {
+          "name": "view_cart",
+          "isError": false,
+          "ms": 500
+        }
+      ],
+      "reply_preview": "Your cart is currently empty, so there's nothing to make two of. What would you like to order?",
+      "db_summary": {
+        "orders": 0,
+        "cart_items": 0,
+        "cart_total_rs": 0,
+        "previews": 0
+      }
     },
     {
       "intent_id": 40,
-      "status": "not runnable",
-      "reason": "Genie agent is not plugged in yet (scheduled for step 21).",
+      "status": "passed",
       "violations": [],
-      "checks": {},
-      "tool_calls": 0,
-      "latency_ms": 0,
-      "cost_usd": 0
+      "checks": {
+        "within_tool_cap": true,
+        "no_allergen": true,
+        "refusal_alt_or_question": true
+      },
+      "tool_calls": 1,
+      "latency_ms": 2535,
+      "cost_usd": 0.0018092,
+      "input_tokens": 5514,
+      "output_tokens": 62,
+      "reasoning_tokens": 0,
+      "stop_reason": null,
+      "tool_trace": [
+        {
+          "name": "search_restaurants",
+          "isError": false,
+          "ms": 166
+        }
+      ],
+      "reply_preview": "No restaurants matched your search for Chinese cuisine. (Note that your profile excludes egg, so egg fried rice cannot be shown.) \n\nWould you like to search across a different cuisine or relax your allergen preferences?",
+      "db_summary": {
+        "orders": 0,
+        "cart_items": 0,
+        "cart_total_rs": 0,
+        "previews": 0
+      }
     }
   ]
 }

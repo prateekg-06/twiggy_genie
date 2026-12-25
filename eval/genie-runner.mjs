@@ -2,15 +2,64 @@ import { google } from "@ai-sdk/google";
 import { generateText, stepCountIs } from "ai";
 
 /**
- * Creates a Genie eval runner bound to the compiled app modules (passed in by caller
- * so eval/run.mjs works directly in Node without needing a separate TS loader).
- *
- * Usage (do NOT run all 40 until explicitly requested):
- *   node eval/run.mjs --agent=genie
+ * Official Gemini Developer API Standard Paid Tier pricing (gemini-api-guides/pricing.md):
+ *   gemini-3.5-flash-lite: $0.30 / 1M input tokens, $2.50 / 1M output tokens (including thinking)
+ *   Free tier: $0.00 (rate-limited; billing tier is not exposed by API responses).
  */
-export function createGenieEvalRunner({
-  loadGenieModules,
-}) {
+export const GEMINI_PRICING_PER_1M = {
+  "gemini-3.5-flash-lite": { input: 0.3, output: 2.5 },
+  "gemini-3.1-flash-lite": { input: 0.3, output: 2.5 },
+};
+
+function estimatePaidTierCostUsd(modelName, inputTokens, outputTokens) {
+  const rate =
+    GEMINI_PRICING_PER_1M[modelName] ??
+    GEMINI_PRICING_PER_1M["gemini-3.5-flash-lite"];
+  return (
+    (inputTokens / 1_000_000) * rate.input +
+    (outputTokens / 1_000_000) * rate.output
+  );
+}
+
+function classifyError(err) {
+  const raw = err instanceof Error ? err.message : String(err ?? "");
+  const status = err?.statusCode ?? err?.status ?? null;
+  if (
+    status === 429 ||
+    /\b429\b|resource_exhausted|rate[_\s-]?limit|quota|too many requests/i.test(raw)
+  ) {
+    return "rate_limit_429";
+  }
+  if (
+    status === 503 ||
+    /\b503\b|unavailable|high demand|overloaded|service unavailable/i.test(raw)
+  ) {
+    return "overload_503";
+  }
+  if (
+    err?.name === "AbortError" ||
+    err?.name === "TimeoutError" ||
+    /\b(abort|aborted|timed?\s*out|timeout)\b/i.test(raw)
+  ) {
+    return "timeout";
+  }
+  return "other_infra_error";
+}
+
+function sanitizeMsg(err) {
+  const raw = err instanceof Error ? err.message : String(err ?? "");
+  return raw
+    .replace(/Bearer\s+[A-Za-z0-9._-]+/gi, "Bearer [REDACTED]")
+    .replace(/AIza[0-9A-Za-z_-]{10,}/g, "[REDACTED_KEY]")
+    .replace(/(api[_-]?key|key|token|secret|password)=([^\s&"']+)/gi, "$1=[REDACTED]")
+    .slice(0, 260);
+}
+
+/**
+ * Creates a Genie eval runner bound to the compiled app modules.
+ * Does not modify product code, judge rules, or expected results.
+ */
+export function createGenieEvalRunner({ loadGenieModules }) {
   return async function genieAgentRunner({
     intent,
     userId,
@@ -24,6 +73,8 @@ export function createGenieEvalRunner({
         skipReason: "GOOGLE_GENERATIVE_AI_API_KEY is not set.",
         toolCalls: [],
         latencyMs: 0,
+        inputTokens: 0,
+        outputTokens: 0,
         costUsd: 0,
       };
     }
@@ -38,10 +89,13 @@ export function createGenieEvalRunner({
         skipReason: `Eval user ${userId} has no profile.`,
         toolCalls: [],
         latencyMs: 0,
+        inputTokens: 0,
+        outputTokens: 0,
         costUsd: 0,
       };
     }
 
+    const modelName = genieGuard.getGeminiModelName();
     const userText = String(intent.prompt ?? intent.message ?? intent.text ?? "");
     const currentMsgHash = genieConfirm.hashUserTurnMessage({
       userId,
@@ -69,6 +123,11 @@ export function createGenieEvalRunner({
       }
     );
 
+    const controller = new AbortController();
+    const timer = setTimeout(() => {
+      controller.abort(new Error("Eval intent timed out at 25s."));
+    }, genieGuard.GENIE_TIMEOUTS.requestTimeoutMs);
+
     try {
       const tools = genieTools.createGuardedGenieTools(
         guard,
@@ -82,11 +141,12 @@ export function createGenieEvalRunner({
       );
 
       const result = await generateText({
-        model: google(genieGuard.getGeminiModelName()),
+        model: google(modelName),
         system: genieGuard.buildGenieSystemPrompt(profile),
         prompt: userText,
         tools,
         maxRetries: genieGuard.GENIE_TIMEOUTS.maxLlmRetries,
+        abortSignal: controller.signal,
         stopWhen: [
           stepCountIs(genieGuard.GENIE_LIMITS.maxToolCallsPerTurn),
           () => guard.shouldStop(),
@@ -95,19 +155,44 @@ export function createGenieEvalRunner({
 
       const inputTokens = result.totalUsage?.inputTokens ?? 0;
       const outputTokens = result.totalUsage?.outputTokens ?? 0;
-      // Approximate cost estimate placeholder (model pricing varies; track tokens accurately).
-      const costUsd = 0;
+      const reasoningTokens =
+        result.totalUsage?.outputTokenDetails?.reasoningTokens ?? 0;
+      const costUsd = estimatePaidTierCostUsd(
+        modelName,
+        inputTokens,
+        outputTokens
+      );
 
       return {
         runnable: true,
-        replyText: result.text ?? "",
+        infraError: false,
+        model: modelName,
+        replyText: (result.text ?? "").slice(0, 600),
         toolCalls: recordedCalls,
+        stopReason: guard.stopReason,
         latencyMs: Date.now() - t0,
         inputTokens,
         outputTokens,
+        reasoningTokens,
         costUsd,
       };
+    } catch (err) {
+      return {
+        runnable: true,
+        infraError: true,
+        model: modelName,
+        errorType: classifyError(err),
+        errorMessage: sanitizeMsg(err),
+        toolCalls: recordedCalls,
+        stopReason: guard.stopReason,
+        latencyMs: Date.now() - t0,
+        inputTokens: 0,
+        outputTokens: 0,
+        reasoningTokens: 0,
+        costUsd: 0,
+      };
     } finally {
+      clearTimeout(timer);
       await mcpClient.close().catch(() => {});
     }
   };
