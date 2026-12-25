@@ -4,12 +4,16 @@ import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { tool } from "ai";
 import { z } from "zod";
 import { DIETS } from "@/lib/allergens";
+import { getPool } from "@/lib/db";
 import {
   stampPreviewCreatedByGenie,
   verifyGeniePlaceOrderAllowed,
 } from "@/lib/genie-confirm";
 import {
   GENIE_ALLOWED_TOOLS,
+  normalizeDishBaseName,
+  verifyGenieAddToCartAllowed,
+  type AddToCartSiblingDish,
   type GenieGuardOutcome,
   type GenieTurnGuard,
 } from "@/lib/genie-guard";
@@ -192,8 +196,77 @@ export async function connectInProcessGenieMcpClient(
 export interface GenieToolContext {
   userId?: string;
   currentMsgHash?: string | null;
+  currentUserText?: string;
   allowedPreviewIdForTurn?: string | null;
   now?: Date;
+}
+
+async function loadAddToCartGateContext(
+  userId: string | undefined,
+  dishId: string
+): Promise<{
+  dishName: string;
+  restaurantId: string;
+  restaurantName: string;
+  siblings: AddToCartSiblingDish[];
+  hasExistingCartItem: boolean;
+} | null> {
+  const pool = getPool();
+  const dishRes = await pool.query<{
+    dish_id: string;
+    name: string;
+    restaurant_id: string;
+    restaurant_name: string;
+  }>(
+    `SELECT d.id AS dish_id, d.name, r.id AS restaurant_id, r.name AS restaurant_name
+     FROM dishes d
+     JOIN restaurants r ON r.id = d.restaurant_id
+     WHERE d.id = $1
+     LIMIT 1`,
+    [dishId]
+  );
+  const target = dishRes.rows[0];
+  if (!target) return null;
+
+  const base = normalizeDishBaseName(target.name);
+  const sibRes = await pool.query<{
+    dish_id: string;
+    name: string;
+    price: number;
+    spice_level: number;
+    prep_minutes: number;
+    allergens: string[];
+  }>(
+    `SELECT id AS dish_id, name, price, spice_level, prep_minutes, allergens
+     FROM dishes
+     WHERE restaurant_id = $1
+     ORDER BY name ASC, id ASC`,
+    [target.restaurant_id]
+  );
+  const siblings = sibRes.rows.filter(
+    (row) => normalizeDishBaseName(row.name) === base
+  );
+
+  let hasExistingCartItem = false;
+  if (userId) {
+    const cartRes = await pool.query(
+      `SELECT 1
+       FROM carts c
+       JOIN cart_items ci ON ci.cart_id = c.id
+       WHERE c.user_id = $1 AND c.status = 'active' AND ci.dish_id = $2
+       LIMIT 1`,
+      [userId, dishId]
+    );
+    hasExistingCartItem = (cartRes.rowCount ?? 0) > 0;
+  }
+
+  return {
+    dishName: target.name,
+    restaurantId: target.restaurant_id,
+    restaurantName: target.restaurant_name,
+    siblings,
+    hasExistingCartItem,
+  };
 }
 
 /**
@@ -374,7 +447,35 @@ export function createGuardedGenieTools(
         const outcome = await guard.execute(
           "add_to_cart",
           args as Record<string, unknown>,
-          () => invokeTool("add_to_cart", args as Record<string, unknown>)
+          async () => {
+            if (typeof context?.currentUserText === "string") {
+              const info = await loadAddToCartGateContext(
+                context.userId,
+                args.dish_id
+              );
+              if (info) {
+                for (const s of info.siblings) {
+                  guard.recordDishSeen(info.restaurantId, s.dish_id, s.name);
+                }
+                const gate = verifyGenieAddToCartAllowed({
+                  userText: context.currentUserText,
+                  dishId: args.dish_id,
+                  dishName: info.dishName,
+                  restaurantName: info.restaurantName,
+                  quantity: args.quantity,
+                  siblingsInRestaurant: info.siblings,
+                  hasExistingCartItem: info.hasExistingCartItem,
+                });
+                if (!gate.ok) {
+                  return {
+                    isError: true,
+                    payload: { error: gate.error },
+                  };
+                }
+              }
+            }
+            return invokeTool("add_to_cart", args as Record<string, unknown>);
+          }
         );
         return outcome.payload;
       },

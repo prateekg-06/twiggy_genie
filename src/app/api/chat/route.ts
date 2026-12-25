@@ -306,6 +306,7 @@ export async function POST(request: Request) {
         const tools = createGuardedGenieTools(guard, mcpClient.invokeTool, {
           userId,
           currentMsgHash,
+          currentUserText: lastUserText,
           allowedPreviewIdForTurn,
         });
         const modelMessages = await convertToModelMessages(messages);

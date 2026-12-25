@@ -40,6 +40,8 @@ const CUISINE_ALIASES: Record<string, (typeof CUISINES)[number]> = {
   biryani: "Biryani",
   biryanis: "Biryani",
   chinese: "Chinese",
+  desert: "Desserts",
+  deserts: "Desserts",
   dessert: "Desserts",
   desserts: "Desserts",
   sweet: "Desserts",
@@ -61,6 +63,8 @@ const CUISINE_ALIASES: Record<string, (typeof CUISINES)[number]> = {
  */
 const CATEGORY_ONLY_ALIASES: Record<string, (typeof CUISINES)[number]> = {
   chinese: "Chinese",
+  desert: "Desserts",
+  deserts: "Desserts",
   dessert: "Desserts",
   desserts: "Desserts",
   sweet: "Desserts",
