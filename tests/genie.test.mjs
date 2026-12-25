@@ -247,7 +247,9 @@ export async function run({ loadLib }) {
   assert.ok(sysPrompt.includes("listed_allergens"));
   assert.ok(/never describe any dish as allergy-safe/i.test(sysPrompt));
   assert.ok(/one clarifying question/i.test(sysPrompt));
-  console.log("  PASS: Error formatters (429/503/timeout) and safeErrorDetails hide secrets; system prompt enforces rules");
+  assert.ok(/dish names .* instead of internal dish IDs/i.test(sysPrompt));
+  assert.ok(/share the exact same name/i.test(sysPrompt));
+  console.log("  PASS: Error formatters (429/503/timeout) and safeErrorDetails hide secrets; system prompt hides dish IDs except duplicates");
 
   // 8. Empty-reply fallback & error stream handling via pumpUiMessageStream
   const emptyModel = new MockLanguageModelV4({
@@ -356,13 +358,29 @@ export async function run({ loadLib }) {
   assert.ok(/2 empty searches/i.test(stopText));
   console.log("  PASS: Empty-reply fallback, whitespace-only fallback, 503 error stream, normal pass-through, and stop summary");
 
-  // 9. Short-lived ephemeral token lifecycle (10-min expiry, hash only, revocable)
+  // 9. Short-lived ephemeral token lifecycle + in-process MCP client (valid, revoked, invalid, timing)
   let userId = null;
   try {
     const uRes = await pool.query(
       `INSERT INTO users (email, password_hash, is_eval) VALUES (NULL, NULL, TRUE) RETURNING id`
     );
     userId = uRes.rows[0].id;
+    const testProfile = {
+      city: "Bengaluru",
+      address: null,
+      address_lat: null,
+      address_lng: null,
+      diet: "veg",
+      allergens: ["peanut"],
+      budget_rs: 300,
+      updated_at: new Date().toISOString(),
+    };
+    await pool.query(
+      `INSERT INTO profiles (user_id, city, diet, allergens, budget_rs)
+       VALUES ($1, 'Bengaluru', 'veg', ARRAY['peanut']::text[], 300)`,
+      [userId]
+    );
+
     const ephem = await tokens.createShortLivedTokenForUser(pool, userId, 10, "genie-test");
     const expectedHash = crypto.createHash("sha256").update(ephem.token, "utf8").digest("hex");
     const row = (
@@ -377,13 +395,53 @@ export async function run({ loadLib }) {
     assert.ok(lifetimeMin >= 9.9 && lifetimeMin <= 10.1, `Expected ~10 min, got ${lifetimeMin}`);
     assert.equal(row.revoked_at, null);
 
+    // Invalid token rejected before connecting
+    await assert.rejects(
+      () => genieTools.connectInProcessGenieMcpClient("invalid-token", testProfile),
+      /Invalid token/i
+    );
+
+    // Valid token connects in-process, calls compact search_restaurants, records timing
+    const timings = [];
+    const inProc = await genieTools.connectInProcessGenieMcpClient(
+      ephem.token,
+      testProfile,
+      {
+        enforceOpenHours: false,
+        onToolCall: (t) => timings.push(t),
+      }
+    );
+    try {
+      const sr = await inProc.invokeTool("search_restaurants", {
+        veg: true,
+        min_spice: 3,
+        max_price: 300,
+      });
+      assert.equal(sr.isError, false);
+      assert.ok(sr.payload.total > 5);
+      assert.ok(sr.payload.restaurants.length <= 5);
+      assert.ok(sr.payload.restaurants.every((r) => r.matching_dishes.length <= 3));
+      assert.equal(timings.length, 1);
+      assert.equal(timings[0].name, "search_restaurants");
+      assert.equal(typeof timings[0].ms, "number");
+      assert.equal(timings[0].isError, false);
+    } finally {
+      await inProc.close();
+    }
+
     const revoked = await tokens.revokeTokenByIdForUser(userId, ephem.tokenId);
     assert.equal(revoked, true);
     const afterRow = (
       await pool.query("SELECT revoked_at FROM tokens WHERE id = $1", [ephem.tokenId])
     ).rows[0];
     assert.ok(afterRow.revoked_at !== null);
-    console.log("  PASS: Short-lived server token (~10 min, hash only) created and revoked cleanly");
+
+    // Revoked token rejected
+    await assert.rejects(
+      () => genieTools.connectInProcessGenieMcpClient(ephem.token, testProfile),
+      /Token revoked/i
+    );
+    console.log("  PASS: In-process MCP validates token (rejects invalid/revoked), returns compact search, and records tool timings");
   } finally {
     if (userId) {
       await pool.query("DELETE FROM users WHERE id = $1", [userId]);

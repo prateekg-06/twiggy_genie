@@ -16,8 +16,8 @@ export const GENIE_LIMITS = {
 } as const;
 
 export const GENIE_TIMEOUTS = {
-  requestTimeoutMs: 45_000,
-  maxLlmRetries: 1,
+  requestTimeoutMs: 25_000,
+  maxLlmRetries: 0,
 } as const;
 
 export type GenieStopReason =
@@ -281,7 +281,7 @@ export function buildGenieSystemPrompt(profile: ProfileData): string {
     "- Never describe any dish as allergy-safe or safe for an allergy. Always say which allergens are listed in the dataset (listed_allergens).",
     "- Mention curd warnings for biryani and Rogan Josh, and doubtful Jain label warnings for Rava Upma, Sprouts Chaat, and Paneer Butter Masala whenever those dishes appear.",
     '- "Spicy" means spice_level 3 or higher. Any price or delivery time limit from the user is a hard filter; never relax it silently.',
-    "- Dish names can repeat within a restaurant: always reference dish_id alongside name, price, spice, and prep time.",
+    "- Show dish names (with price, spice level, prep/ETA, listed allergens, and any warnings) to the user instead of internal dish IDs or restaurant IDs. Keep IDs for internal tool calls only. Only show dish_id (alongside price, spice level, and prep time) when two or more dishes share the exact same name within the same restaurant, and ask the user which one they want.",
     '- Use the cuisine field, never the restaurant name. There is no meal-type or "light" field; ask or state your assumption.',
     "- If the user's request is ambiguous or lacks enough detail, ask exactly one clarifying question before searching.",
     "- If no results match, clearly say nothing matched and ask one question (for example, whether they want to relax a filter).",

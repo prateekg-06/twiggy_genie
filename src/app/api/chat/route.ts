@@ -21,8 +21,9 @@ import {
   safeErrorDetails,
 } from "@/lib/genie-guard";
 import {
-  connectGenieMcpClient,
+  connectInProcessGenieMcpClient,
   createGuardedGenieTools,
+  type McpToolCallTiming,
 } from "@/lib/genie-tools";
 import { getProfileByUserId } from "@/lib/profile";
 import {
@@ -34,8 +35,18 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
+// Module-level flag to detect serverless cold starts in Vercel logs.
+let isColdStart = true;
+
 export async function POST(request: Request) {
+  const tReqStart = Date.now();
+  const coldStart = isColdStart;
+  isColdStart = false;
+  const region = process.env.VERCEL_REGION ?? "local";
+
+  const tAuthStart = Date.now();
   const session = await auth();
+  const tAuthMs = Date.now() - tAuthStart;
   const userId = session?.user?.id;
   if (!userId) {
     return NextResponse.json(
@@ -54,7 +65,9 @@ export async function POST(request: Request) {
     );
   }
 
+  const tProfileStart = Date.now();
   const profile = await getProfileByUserId(userId);
+  const tProfileMs = Date.now() - tProfileStart;
   if (!profile) {
     return NextResponse.json(
       {
@@ -84,43 +97,67 @@ export async function POST(request: Request) {
   }
 
   const pool = getPool();
-  const tStart = Date.now();
+  const tTokStart = Date.now();
   const ephemeral = await createShortLivedTokenForUser(
     pool,
     userId,
     10,
     "genie-chat"
   );
-  const tTokenMs = Date.now() - tStart;
-  const mcpUrlObj = new URL("/mcp", request.url);
-  const mcpUrl = mcpUrlObj.toString();
+  const tTokenMs = Date.now() - tTokStart;
   const modelName = getGeminiModelName();
   const guard = new GenieTurnGuard();
+  const toolTimings: McpToolCallTiming[] = [];
+  const geminiSteps: Array<{
+    step: number;
+    stepMs: number;
+    finishReason: string;
+    inputTokens: number | undefined;
+    outputTokens: number | undefined;
+    reasoningTokens: number | undefined;
+    toolCallCount: number;
+  }> = [];
+  let modelErrorCount = 0;
 
   const stream = createUIMessageStream({
     onError: (err) => {
-      console.error("[genie] ui stream error:", safeErrorDetails(err));
+      console.error("[genie] ui stream error:", {
+        region,
+        coldStart,
+        model: modelName,
+        ...safeErrorDetails(err),
+      });
       return formatLlmErrorMessage(err);
     },
     execute: async ({ writer }) => {
-      let mcpClient: Awaited<ReturnType<typeof connectGenieMcpClient>> | null =
-        null;
+      let mcpClient: Awaited<
+        ReturnType<typeof connectInProcessGenieMcpClient>
+      > | null = null;
       const controller = new AbortController();
       const timeoutTimer = setTimeout(() => {
         controller.abort(new Error("Genie request timed out."));
       }, GENIE_TIMEOUTS.requestTimeoutMs);
       let tConnectMs = 0;
       let tStreamMs = 0;
+      let tRevokeMs = 0;
+      let lastStepTime = Date.now();
 
       try {
         const tConnStart = Date.now();
-        mcpClient = await connectGenieMcpClient(mcpUrl, ephemeral.token);
+        mcpClient = await connectInProcessGenieMcpClient(
+          ephemeral.token,
+          profile,
+          {
+            onToolCall: (timing) => toolTimings.push(timing),
+          }
+        );
         tConnectMs = Date.now() - tConnStart;
 
         const tools = createGuardedGenieTools(guard, mcpClient.invokeTool);
         const modelMessages = await convertToModelMessages(messages);
 
         const tStreamStart = Date.now();
+        lastStepTime = tStreamStart;
         const result = streamText({
           model: google(modelName),
           system: buildGenieSystemPrompt(profile),
@@ -132,11 +169,31 @@ export async function POST(request: Request) {
             stepCountIs(GENIE_LIMITS.maxToolCallsPerTurn),
             () => guard.shouldStop(),
           ],
+          onStepFinish: (event) => {
+            const now = Date.now();
+            const stepMs = now - lastStepTime;
+            lastStepTime = now;
+            geminiSteps.push({
+              step: geminiSteps.length + 1,
+              stepMs,
+              finishReason: String(event.finishReason ?? "unknown"),
+              inputTokens: event.usage?.inputTokens,
+              outputTokens: event.usage?.outputTokens,
+              reasoningTokens: event.usage?.outputTokenDetails?.reasoningTokens,
+              toolCallCount: Array.isArray(event.toolCalls)
+                ? event.toolCalls.length
+                : 0,
+            });
+          },
           onError: ({ error }) => {
+            modelErrorCount += 1;
             // Do not log keys, tokens, cookies, or raw prompts.
             console.error("[genie] model stream error:", {
+              region,
+              coldStart,
               model: modelName,
-              mcpOrigin: mcpUrlObj.origin,
+              elapsedMs: Date.now() - tReqStart,
+              modelErrorCount,
               ...safeErrorDetails(error),
             });
           },
@@ -146,6 +203,8 @@ export async function POST(request: Request) {
           result.toUIMessageStream({
             onError: (err) => {
               console.error("[genie] toUIMessageStream error:", {
+                region,
+                coldStart,
                 model: modelName,
                 ...safeErrorDetails(err),
               });
@@ -158,12 +217,21 @@ export async function POST(request: Request) {
         tStreamMs = Date.now() - tStreamStart;
 
         console.info("[genie] turn finished:", {
+          region,
+          coldStart,
           model: modelName,
+          mcpTransport: "in-memory",
+          tAuthMs,
+          tProfileMs,
           tTokenMs,
-          tConnectMs,
+          tMcpConnectMs: tConnectMs,
           tStreamMs,
-          totalMs: Date.now() - tStart,
+          totalMs: Date.now() - tReqStart,
+          maxRetries: GENIE_TIMEOUTS.maxLlmRetries,
+          modelErrorCount,
           toolCalls: guard.toolCallCount,
+          toolTimings,
+          geminiSteps,
           stopReason: guard.stopReason,
           chunkCount: pumped.chunkCount,
           textChunkCount: pumped.textChunkCount,
@@ -172,11 +240,18 @@ export async function POST(request: Request) {
       } catch (err) {
         const details = safeErrorDetails(err);
         console.error("[genie] execute error:", {
+          region,
+          coldStart,
           model: modelName,
-          mcpOrigin: mcpUrlObj.origin,
+          mcpTransport: "in-memory",
+          tAuthMs,
+          tProfileMs,
           tTokenMs,
-          tConnectMs,
-          totalMs: Date.now() - tStart,
+          tMcpConnectMs: tConnectMs,
+          totalMs: Date.now() - tReqStart,
+          modelErrorCount,
+          toolTimings,
+          geminiSteps,
           ...details,
         });
         writer.write({
@@ -188,7 +263,15 @@ export async function POST(request: Request) {
         if (mcpClient) {
           await mcpClient.close().catch(() => {});
         }
+        const tRevStart = Date.now();
         await revokeTokenByIdForUser(userId, ephemeral.tokenId).catch(() => {});
+        tRevokeMs = Date.now() - tRevStart;
+        if (tRevokeMs > 1000) {
+          console.info("[genie] slow token revoke:", {
+            region,
+            tRevokeMs,
+          });
+        }
       }
     },
   });

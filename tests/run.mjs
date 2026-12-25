@@ -50,6 +50,7 @@ const libFiles = [
   "preview.ts",
   "orders.ts",
   "tokens.ts",
+  "mcp-server.ts",
   "genie-guard.ts",
   "genie-tools.ts",
 ];
@@ -77,6 +78,12 @@ fs.writeFileSync(
       paths: {
         "@modelcontextprotocol/sdk/client/*": [
           path.join(REPO, "node_modules", "@modelcontextprotocol", "sdk", "dist", "cjs", "client", "*"),
+        ],
+        "@modelcontextprotocol/sdk/server/*": [
+          path.join(REPO, "node_modules", "@modelcontextprotocol", "sdk", "dist", "cjs", "server", "*"),
+        ],
+        "@modelcontextprotocol/sdk/inMemory.js": [
+          path.join(REPO, "node_modules", "@modelcontextprotocol", "sdk", "dist", "cjs", "inMemory.d.ts"),
         ],
         "*": [path.join(REPO, "node_modules", "*")],
       },

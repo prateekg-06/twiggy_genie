@@ -1,5 +1,6 @@
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
+import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { tool } from "ai";
 import { z } from "zod";
 import { DIETS } from "@/lib/allergens";
@@ -8,6 +9,16 @@ import {
   type GenieGuardOutcome,
   type GenieTurnGuard,
 } from "@/lib/genie-guard";
+import { createTwiggyMcpServer } from "@/lib/mcp-server";
+import type { ProfileData } from "@/lib/profile";
+import { resolveBearerToken } from "@/lib/tokens";
+
+export interface McpToolCallTiming {
+  name: string;
+  ms: number;
+  isError: boolean;
+  total?: number;
+}
 
 export type McpToolInvoker = (
   toolName: (typeof GENIE_ALLOWED_TOOLS)[number],
@@ -97,6 +108,78 @@ export async function connectGenieMcpClient(
     async close() {
       await client.close().catch(() => {});
       await transport.close().catch(() => {});
+    },
+  };
+}
+
+/**
+ * Connects Genie directly to our McpServer over InMemoryTransport after verifying
+ * the short-lived bearer token with resolveBearerToken.
+ * Avoids an extra serverless cold start, public loopback TLS hop, and per-tool DB token lookup
+ * while keeping the exact same MCP protocol, tool schemas, auth validation, and safety checks.
+ */
+export async function connectInProcessGenieMcpClient(
+  bearerToken: string,
+  profile: ProfileData,
+  options?: {
+    now?: Date;
+    enforceOpenHours?: boolean;
+    onToolCall?: (timing: McpToolCallTiming) => void;
+  }
+): Promise<{
+  invokeTool: McpToolInvoker;
+  close: () => Promise<void>;
+}> {
+  const resolved = await resolveBearerToken(
+    `Bearer ${bearerToken}`,
+    options?.now
+  );
+  if (!resolved.ok) {
+    throw new Error(`MCP token authentication failed: ${resolved.error}`);
+  }
+
+  const server = createTwiggyMcpServer(resolved.user.id, profile, {
+    now: options?.now,
+    enforceOpenHours: options?.enforceOpenHours,
+  });
+  const [clientTransport, serverTransport] =
+    InMemoryTransport.createLinkedPair();
+
+  const client = new Client({
+    name: "twiggy-genie-web-agent",
+    version: "0.1.0",
+  });
+
+  await Promise.all([
+    server.connect(serverTransport),
+    client.connect(clientTransport),
+  ]);
+
+  return {
+    async invokeTool(toolName, args) {
+      const t0 = Date.now();
+      const result = await client.callTool({
+        name: toolName,
+        arguments: args,
+      });
+      const parsed = parseMcpToolResult(result);
+      const totalVal =
+        typeof parsed.payload.total === "number"
+          ? parsed.payload.total
+          : undefined;
+      options?.onToolCall?.({
+        name: toolName,
+        ms: Date.now() - t0,
+        isError: parsed.isError,
+        total: totalVal,
+      });
+      return parsed;
+    },
+    async close() {
+      await client.close().catch(() => {});
+      await server.close().catch(() => {});
+      await clientTransport.close().catch(() => {});
+      await serverTransport.close().catch(() => {});
     },
   };
 }
