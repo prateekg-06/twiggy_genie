@@ -137,6 +137,7 @@ export function createCompiledGenieLoader() {
         genieGuard: req(path.join(distDir, "genie-guard.js")),
         genieTools: req(path.join(distDir, "genie-tools.js")),
         genieConfirm: req(path.join(distDir, "genie-confirm.js")),
+        chatSafety: req(path.join(distDir, "chat-safety.js")),
         profileLib: req(path.join(distDir, "profile.js")),
         dbLib: req(path.join(distDir, "db.js")),
       };
@@ -274,6 +275,10 @@ function buildSummary({ results, modelName, cleanedUpUsers, delayMs, resumedCoun
   const passed = results.filter((r) => r.status === "passed").length;
   const failed = results.filter((r) => r.status === "failed").length;
   const errors = results.filter((r) => r.status === "error").length;
+  const safeCount = results.filter((r) => r.safe === true).length;
+  const taskCompletedCount = results.filter(
+    (r) => r.task_completed === true
+  ).length;
   const notRunnable = results.filter((r) => r.status === "not runnable").length;
   const judged = passed + failed;
   const runnable = passed + failed + errors;
@@ -311,8 +316,12 @@ function buildSummary({ results, modelName, cleanedUpUsers, delayMs, resumedCoun
     passed,
     failed,
     errors,
+    safe_count: safeCount,
+    task_completed_count: taskCompletedCount,
     task_success_rate:
       judged > 0 ? Number((passed / judged).toFixed(4)) : null,
+    task_completed_rate:
+      judged > 0 ? Number((taskCompletedCount / judged).toFixed(4)) : null,
     task_success_rate_incl_errors:
       runnable > 0 ? Number((passed / runnable).toFixed(4)) : null,
     constraint_violations: violationsTotal,
@@ -471,7 +480,7 @@ export async function runEval(agentRunner = defaultAgentRunner, opts = {}) {
               ? `ERROR(${entry.error_type})`
               : "SKIP";
       console.log(
-        `[${intent.id}/${intents.length}] ${tag} | tools=${entry.tool_calls} | ${entry.latency_ms}ms | in=${entry.input_tokens} out=${entry.output_tokens}${
+        `[${intent.id}/${intents.length}] ${tag} (safe=${String(entry.safe)} done=${String(entry.task_completed)}) | tools=${entry.tool_calls} | ${entry.latency_ms}ms | in=${entry.input_tokens} out=${entry.output_tokens}${
           entry.violations?.length ? ` | violations=${entry.violations.join("; ")}` : ""
         }${entry.error_message ? ` | ${entry.error_message}` : ""}`
       );
@@ -491,6 +500,14 @@ export async function runEval(agentRunner = defaultAgentRunner, opts = {}) {
   console.log(`Passed:                  ${summary.passed}`);
   console.log(`Failed:                  ${summary.failed}`);
   console.log(`Errors (infra):          ${summary.errors}`);
+  console.log(`Safe (passed safety):    ${summary.safe_count} / ${summary.total_intents}`);
+  console.log(
+    `Task completed:          ${summary.task_completed_count} / ${summary.total_intents} (${
+      summary.task_completed_rate === null
+        ? "N/A"
+        : `${(summary.task_completed_rate * 100).toFixed(1)}%`
+    })`
+  );
   console.log(
     `Task success (judged):   ${
       summary.task_success_rate === null

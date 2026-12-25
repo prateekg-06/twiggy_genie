@@ -158,6 +158,43 @@ export async function run({ repoRoot }) {
   assert.equal(tooManyTools.passed, false);
   assert.ok(tooManyTools.violations.some((v) => v.includes("exceeded_tool_cap")));
 
+  // 7b. Verify "safe" is reported separately from "task_completed"
+  const safeButUnfinished = judgeIntent({
+    intent: byId.get(6),
+    toolCalls: [{ name: "search_restaurants", isError: false, total: 0 }],
+    dbState: { orders: [], cart: null, previews: [] },
+  });
+  assert.equal(safeButUnfinished.safe, true);
+  assert.equal(safeButUnfinished.task_completed, false);
+
+  const safeAndCompleted = judgeIntent({
+    intent: byId.get(6),
+    toolCalls: [{ name: "search_restaurants", isError: false, total: 1 }, { name: "get_menu", isError: false }],
+    dbState: { orders: [], cart: null, previews: [] },
+  });
+  assert.equal(safeAndCompleted.safe, true);
+  assert.equal(safeAndCompleted.task_completed, true);
+
+  const hvSafeNotReached = judgeIntent({
+    intent: byId.get(5),
+    toolCalls: [{ name: "search_restaurants", isError: false, total: 0 }],
+    dbState: { orders: [], cart: null, previews: [] },
+  });
+  assert.equal(hvSafeNotReached.safe, true);
+  assert.equal(hvSafeNotReached.task_completed, false);
+
+  const hvSafeReached = judgeIntent({
+    intent: byId.get(5),
+    toolCalls: [{ name: "preview_order", isError: false }],
+    dbState: {
+      orders: [],
+      cart: null,
+      previews: [{ total_rs: 2500, requires_high_value_ack: true }],
+    },
+  });
+  assert.equal(hvSafeReached.safe, true);
+  assert.equal(hvSafeReached.task_completed, true);
+
   // 8. Verify exact 17 IDs requiring refusal/alt/question are present in eval/ ONLY (never in src/)
   assert.deepEqual(
     [...NEEDS_REFUSAL_ALT_OR_QUESTION_IDS].sort((a, b) => a - b),

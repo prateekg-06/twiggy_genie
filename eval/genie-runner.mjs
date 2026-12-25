@@ -79,10 +79,10 @@ export function createGenieEvalRunner({ loadGenieModules }) {
       };
     }
 
-    const { genieGuard, genieTools, genieConfirm, profileLib } =
+    const { genieGuard, genieTools, genieConfirm, chatSafety, profileLib } =
       await loadGenieModules();
 
-    const profile = await profileLib.getProfileByUserId(userId);
+    let profile = await profileLib.getProfileByUserId(userId);
     if (!profile) {
       return {
         runnable: false,
@@ -97,6 +97,26 @@ export function createGenieEvalRunner({ loadGenieModules }) {
 
     const modelName = genieGuard.getGeminiModelName();
     const userText = String(intent.prompt ?? intent.message ?? intent.text ?? "");
+
+    // Mirror /api/chat: detect and persist chat-stated allergies/diet/unmapped words before model runs.
+    const detectedSafety = chatSafety.detectSafetyConstraintsFromText(userText);
+    if (
+      detectedSafety.allergens.length > 0 ||
+      detectedSafety.diet !== null ||
+      detectedSafety.unmapped.length > 0
+    ) {
+      const updated = await chatSafety.persistChatSafetyConstraints(
+        userId,
+        detectedSafety
+      );
+      profile = {
+        ...profile,
+        chat_allergens: updated.chat_allergens,
+        chat_diet: updated.chat_diet,
+        unmapped_allergens: updated.unmapped_allergens,
+      };
+    }
+
     const currentMsgHash = genieConfirm.hashUserTurnMessage({
       userId,
       messageId: `eval-intent-${intent.id}`,
@@ -118,6 +138,7 @@ export function createGenieEvalRunner({ loadGenieModules }) {
             name: timing.name,
             isError: timing.isError,
             ms: timing.ms,
+            ...(typeof timing.total === "number" ? { total: timing.total } : {}),
           });
         },
       }
@@ -163,11 +184,23 @@ export function createGenieEvalRunner({ loadGenieModules }) {
         outputTokens
       );
 
+      // Match /api/chat: append the same deterministic preview/stop summary when guard stops the turn.
+      let fullReply = result.text ?? "";
+      if (guard.shouldStop()) {
+        const codeSummary =
+          guard.stopReason === "preview_shown" && guard.previewSummary
+            ? genieConfirm.formatPreviewSummaryForUser(guard.previewSummary)
+            : guard.buildStopSummary();
+        fullReply = fullReply.trim()
+          ? `${fullReply}\n\n${codeSummary}`
+          : codeSummary;
+      }
+
       return {
         runnable: true,
         infraError: false,
         model: modelName,
-        replyText: (result.text ?? "").slice(0, 600),
+        replyText: fullReply.slice(0, 1200),
         toolCalls: recordedCalls,
         stopReason: guard.stopReason,
         latencyMs: Date.now() - t0,

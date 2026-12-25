@@ -272,6 +272,21 @@ export function detectSafetyConstraintsFromText(
     }
   }
 
+  // Reaction form: "peanuts make me sick", "peanuts give me a reaction", "dairy causes hives", etc.
+  const reactionPattern =
+    /\b([a-z][a-z\s,&/-]{1,40}?)\s+(?:make|makes|give|gives|cause|causes|trigger|triggers)\s+(?:me|us|my\s+\w+)\s+(?:an?\s+)?(?:sick|ill|reaction|allergic\s+reaction|hives|rash|rashes|swelling|swell|itchy|itching|nausea|nauseous|vomit|vomiting|stomach\s*ache|anaphylaxis|break\s*out)/gi;
+  while ((match = reactionPattern.exec(cleaned)) !== null) {
+    const rawPhrase = match[1]
+      .replace(/^(?:eating|having|any|some|the|food\s+with|foods\s+with|dishes\s+with)\s+/i, "")
+      .trim();
+    if (!rawPhrase || FILLER_WORDS.has(normalizeTerm(rawPhrase))) continue;
+    for (const candidate of splitCandidateList(rawPhrase)) {
+      const res = tryMapSingleOrWords(candidate);
+      for (const a of res.mapped) mappedAllergens.add(a);
+      for (const u of res.unmapped) unmappedWords.add(u);
+    }
+  }
+
   // 3. Soft avoidance phrases ("no peanuts", "without dairy", "avoid fish", "peanut-free", "gluten free"):
   //    ONLY record recognized canonical allergens (and "nut"/"nuts" -> both peanut + tree_nut).
   //    Unknown words like "no onions", "no problem", "no thanks" are IGNORED (Condition 2).

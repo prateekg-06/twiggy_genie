@@ -47,6 +47,18 @@ export const restaurantSearchInputSchema = z.object({
     .min(1, "cuisine cannot be empty.")
     .max(64, "cuisine is too long.")
     .optional(),
+  restaurant_name: z
+    .string()
+    .trim()
+    .min(1, "restaurant_name cannot be empty.")
+    .max(80, "restaurant_name is too long.")
+    .optional(),
+  dish_name: z
+    .string()
+    .trim()
+    .min(1, "dish_name cannot be empty.")
+    .max(80, "dish_name is too long.")
+    .optional(),
   veg: z.boolean().optional(),
   price: z
     .number()
@@ -110,6 +122,8 @@ export interface RestaurantSearchResult {
   filters: {
     city: City | null;
     cuisine: string | null;
+    restaurant_name: string | null;
+    dish_name: string | null;
     veg: boolean | null;
     price: number | null;
     rating: number | null;
@@ -149,6 +163,8 @@ function describeFilters(input: RestaurantSearchInput, istTime: string): string 
   const parts: string[] = [];
   if (input.city) parts.push(`city="${input.city}"`);
   if (input.cuisine) parts.push(`cuisine="${input.cuisine}"`);
+  if (input.restaurant_name) parts.push(`restaurant_name~="${input.restaurant_name}"`);
+  if (input.dish_name) parts.push(`dish_name~="${input.dish_name}"`);
   if (input.veg === true) parts.push("veg=true");
   if (input.price !== undefined) parts.push(`price_band<=${input.price}`);
   if (input.rating !== undefined) parts.push(`rating>=${input.rating}`);
@@ -173,6 +189,18 @@ function buildWhereClause(input: RestaurantSearchInput): {
   if (input.cuisine) {
     params.push(input.cuisine);
     clauses.push(`LOWER(r.cuisine) = LOWER($${params.length})`);
+  }
+
+  if (input.restaurant_name) {
+    params.push(`%${input.restaurant_name}%`);
+    clauses.push(`r.name ILIKE $${params.length}`);
+  }
+
+  if (input.dish_name) {
+    params.push(`%${input.dish_name}%`);
+    clauses.push(
+      `EXISTS (SELECT 1 FROM dishes d WHERE d.restaurant_id = r.id AND d.name ILIKE $${params.length})`
+    );
   }
 
   if (input.veg === true) {
@@ -396,6 +424,8 @@ export async function searchRestaurants(
     filters: {
       city: input.city ?? null,
       cuisine: input.cuisine ?? null,
+      restaurant_name: input.restaurant_name ?? null,
+      dish_name: input.dish_name ?? null,
       veg: input.veg ?? null,
       price: input.price ?? null,
       rating: input.rating ?? null,

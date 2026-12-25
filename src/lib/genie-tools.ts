@@ -207,12 +207,20 @@ export function createGuardedGenieTools(
   return {
     search_restaurants: tool({
       description:
-        "Search restaurants in the user's profile city with cuisine, veg, price_band, rating, ETA, and dish-level filters. Returns compact results (at most 5 restaurants and 3 matching dishes each, plus total and matching_dish_count). Use min_spice=3 for spicy. Profile city, diet, and listed allergens (plus fish by name) are enforced in backend code. Never returns restaurant descriptions and never relaxes price or ETA limits automatically. Call get_menu for more dishes from a restaurant.",
+        "Search restaurants in the user's profile city with cuisine, restaurant_name, dish_name, veg, price_band, rating, ETA, and dish-level filters. Use dish_name for dishes (e.g. 'biryani'), restaurant_name for a restaurant name (e.g. 'Spice House 7'), and cuisine only for cuisine types. Returns compact results (at most 5 restaurants and 3 matching dishes each, plus total and matching_dish_count). If a named restaurant or dish is not found, returns total=0 with safe alternatives — never substitute silently. Use min_spice=3 for spicy. Profile + chat city, diet, and listed allergens (plus fish by name) are enforced in backend code. Never returns restaurant descriptions and never relaxes price or ETA limits automatically. Call get_menu for more dishes from a restaurant.",
       inputSchema: z.object({
         cuisine: z
           .string()
           .optional()
           .describe("Exact cuisine field match (case-insensitive)."),
+        restaurant_name: z
+          .string()
+          .optional()
+          .describe("Case-insensitive restaurant name search (e.g. 'Spice House 7')."),
+        dish_name: z
+          .string()
+          .optional()
+          .describe("Case-insensitive dish name search (e.g. 'biryani', 'paneer biryani')."),
         veg: z
           .boolean()
           .optional()

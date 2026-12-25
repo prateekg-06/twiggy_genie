@@ -353,7 +353,7 @@ export function createTwiggyMcpServer(
     "search_restaurants",
     {
       title: "Search restaurants",
-      description: `Search restaurants in the authenticated user's profile city with cuisine, veg, price_band, rating, ETA, and dish-level filters. Returns compact results: at most ${SEARCH_COMPACT_MAX_RESTAURANTS} restaurants and at most ${SEARCH_COMPACT_MAX_DISHES_PER_RESTAURANT} matching dishes each, plus total restaurant count and matching_dish_count per restaurant. Use min_spice=3 for spicy. Call get_menu for more dishes from a restaurant. Always enforces profile city, diet, and listed allergens (plus fish by dish name). Never returns restaurant descriptions and never relaxes price or ETA limits automatically. ${NO_RETRY_NOTE}`,
+      description: `Search restaurants in the authenticated user's profile city with cuisine, restaurant_name, dish_name, veg, price_band, rating, ETA, and dish-level filters. Use dish_name when the user asks for a dish (e.g. "biryani"), restaurant_name for a restaurant name, and cuisine only for cuisine types. Returns compact results: at most ${SEARCH_COMPACT_MAX_RESTAURANTS} restaurants and at most ${SEARCH_COMPACT_MAX_DISHES_PER_RESTAURANT} matching dishes each, plus total restaurant count and matching_dish_count per restaurant. If a named restaurant or dish is not found, returns total=0 with safe alternatives (never substitutes silently). Use min_spice=3 for spicy. Call get_menu for more dishes from a restaurant. Always enforces profile + chat city, diet, and listed allergens (plus fish by dish name). Never returns restaurant descriptions and never relaxes price or ETA limits automatically. ${NO_RETRY_NOTE}`,
       inputSchema: {
         city: z
           .string()
@@ -367,7 +367,21 @@ export function createTwiggyMcpServer(
           .min(1)
           .max(64)
           .optional()
-          .describe("Exact cuisine field match (case-insensitive). Never matches restaurant name."),
+          .describe("Exact cuisine field match (case-insensitive). Never matches restaurant name or dish name."),
+        restaurant_name: z
+          .string()
+          .trim()
+          .min(1)
+          .max(80)
+          .optional()
+          .describe("Case-insensitive restaurant name search (e.g. 'Spice House 7')."),
+        dish_name: z
+          .string()
+          .trim()
+          .min(1)
+          .max(80)
+          .optional()
+          .describe("Case-insensitive dish name search (e.g. 'biryani', 'paneer biryani', 'egg fried rice')."),
         veg: z
           .boolean()
           .optional()
@@ -464,6 +478,8 @@ export function createTwiggyMcpServer(
         applied_filters: z.object({
           city: z.string(),
           cuisine: z.string().optional(),
+          restaurant_name: z.string().optional(),
+          dish_name: z.string().optional(),
           veg: z.boolean().optional(),
           price: z.number().optional(),
           rating: z.number().optional(),
@@ -475,6 +491,18 @@ export function createTwiggyMcpServer(
           include_closed: z.boolean(),
           limit: z.number(),
         }),
+        alternatives: z
+          .array(
+            z.object({
+              id: z.string(),
+              name: z.string(),
+              cuisine: z.string(),
+              rating: z.number(),
+              eta_minutes: z.number().optional(),
+              sample_dishes: z.array(dishSummarySchema),
+            })
+          )
+          .optional(),
         eta_meta: etaMetaSchema,
         hours_meta: hoursMetaSchema,
         empty_reason: z.string().optional(),
@@ -517,6 +545,8 @@ export function createTwiggyMcpServer(
         {
           city: profile.city as City,
           cuisine: args.cuisine,
+          restaurant_name: args.restaurant_name,
+          dish_name: args.dish_name,
           veg: args.veg,
           price: args.price,
           rating: args.rating,
@@ -536,6 +566,7 @@ export function createTwiggyMcpServer(
           lng: r.lng,
         })),
         {
+          dish_name: args.dish_name,
           diet: effectiveDiet,
           exclude_allergens: effectiveAllergens,
           min_spice: args.min_spice,
@@ -596,6 +627,27 @@ export function createTwiggyMcpServer(
 
       let emptyReason: string | undefined;
       let askUser: string | undefined;
+      let alternatives:
+        | Array<{
+            id: string;
+            name: string;
+            cuisine: string;
+            rating: number;
+            eta_minutes: number | null;
+            sample_dishes: Array<{
+              dish_id: string;
+              name: string;
+              price: number;
+              veg_type: "veg" | "egg" | "nonveg";
+              jain_friendly: boolean;
+              spice_level: number;
+              listed_allergens: string[];
+              prep_minutes: number;
+              eta_minutes: number;
+              warnings: string[];
+            }>;
+          }>
+        | undefined;
       if (total === 0) {
         if (searchRes.empty_reason) {
           emptyReason = searchRes.empty_reason;
@@ -608,6 +660,8 @@ export function createTwiggyMcpServer(
             parts.push(`exclude_allergens=[${effectiveAllergens.join(", ")}]`);
           }
           if (args.cuisine) parts.push(`cuisine="${args.cuisine}"`);
+          if (args.restaurant_name) parts.push(`restaurant_name~="${args.restaurant_name}"`);
+          if (args.dish_name) parts.push(`dish_name~="${args.dish_name}"`);
           if (args.price !== undefined) parts.push(`price_band<=${args.price}`);
           if (args.rating !== undefined) parts.push(`rating>=${args.rating}`);
           if (args.min_spice !== undefined) parts.push(`min_spice>=${args.min_spice}`);
@@ -615,8 +669,77 @@ export function createTwiggyMcpServer(
           if (args.max_eta !== undefined) parts.push(`max_eta<=${args.max_eta}`);
           emptyReason = `No restaurants had matching dishes under ${parts.join(", ")}. Limits were not relaxed automatically.`;
         }
-        askUser =
-          "No restaurants matched all of your filters. Would you like to relax a filter (such as cuisine, price limit, spice level, or delivery time limit)?";
+
+        // Offer up to 3 close safe alternatives in the user's city without substituting silently.
+        if (args.restaurant_name || args.dish_name) {
+          const altSearch = await searchRestaurants(
+            {
+              city: profile.city as City,
+              cuisine: args.cuisine,
+              veg: args.veg,
+              price: args.price,
+              rating: args.rating,
+              max_eta: args.max_eta,
+              include_closed: false,
+              limit: 20,
+            },
+            userContext.location,
+            options
+          );
+          const altDishes = await getFilteredDishesByRestaurants(
+            altSearch.restaurants.map((r) => ({
+              id: r.id,
+              city: r.city,
+              lat: r.lat,
+              lng: r.lng,
+            })),
+            {
+              diet: effectiveDiet,
+              exclude_allergens: effectiveAllergens,
+              min_spice: args.min_spice,
+              max_price: args.max_price,
+              max_eta: args.max_eta,
+            },
+            activeUserContext
+          );
+          const altList = [];
+          for (const rest of altSearch.restaurants) {
+            const ds = altDishes.get(rest.id);
+            if (!ds || ds.length === 0) continue;
+            altList.push({
+              id: rest.id,
+              name: rest.name,
+              cuisine: rest.cuisine,
+              rating: rest.rating,
+              eta_minutes: rest.eta_minutes,
+              sample_dishes: ds.slice(0, 2).map((d) => ({
+                dish_id: d.dish_id,
+                name: d.name,
+                price: d.price,
+                veg_type: d.veg_type,
+                jain_friendly: d.jain_friendly,
+                spice_level: d.spice_level,
+                listed_allergens: d.allergens,
+                prep_minutes: d.prep_minutes,
+                eta_minutes: d.eta_minutes,
+                warnings: d.warnings,
+              })),
+            });
+            if (altList.length >= 3) break;
+          }
+          if (altList.length > 0) {
+            alternatives = altList;
+          }
+          const missingLabel = args.restaurant_name
+            ? `restaurant "${args.restaurant_name}"`
+            : `dish "${args.dish_name}"`;
+          askUser = alternatives
+            ? `I could not find ${missingLabel} matching your safety/filter limits in ${profile.city}. Would you like to check one of the close alternatives instead?`
+            : `I could not find ${missingLabel} matching your safety/filter limits in ${profile.city}. Would you like to relax a filter or try another option?`;
+        } else {
+          askUser =
+            "No restaurants matched all of your filters. Would you like to relax a filter (such as cuisine, price limit, spice level, or delivery time limit)?";
+        }
       }
 
       return toolOkResponse({
@@ -631,6 +754,8 @@ export function createTwiggyMcpServer(
         applied_filters: {
           city: profile.city,
           cuisine: args.cuisine,
+          restaurant_name: args.restaurant_name,
+          dish_name: args.dish_name,
           veg: args.veg,
           price: args.price,
           rating: args.rating,
@@ -646,6 +771,7 @@ export function createTwiggyMcpServer(
         hours_meta: searchRes.hours_meta,
         empty_reason: emptyReason,
         ask_user: askUser,
+        ...(alternatives ? { alternatives } : {}),
       });
     }
   );

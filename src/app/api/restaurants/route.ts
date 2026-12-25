@@ -106,6 +106,8 @@ export async function GET(request: NextRequest) {
   const rawInput: Record<string, unknown> = {
     city: sp.get("city") ?? undefined,
     cuisine: sp.get("cuisine") ?? undefined,
+    restaurant_name: sp.get("restaurant_name") ?? undefined,
+    dish_name: sp.get("dish_name") ?? undefined,
     veg: veg.value,
     price: price.value,
     rating: rating.value,

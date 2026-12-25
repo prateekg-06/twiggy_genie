@@ -548,6 +548,90 @@ export async function run({ loadLib, repoRoot }) {
       assert.ok(emptyEta.empty_reason && emptyEta.ask_user);
       console.log("  PASS: Profile rules cannot be loosened; empty results keep hard limits and ask user");
     });
+
+    // 9. dish_name, restaurant_name filters + safe alternatives when not found (never substitutes silently)
+    const nameToken = await mintEvalToken({
+      city: "Bengaluru",
+      diet: "nonveg",
+      allergens: ["peanut"],
+    });
+    const sampleRest = (
+      await pool.query(
+        `SELECT name FROM restaurants WHERE city = 'Bengaluru' AND is_open = true ORDER BY id ASC LIMIT 1`
+      )
+    ).rows[0];
+    await withMcpClient(nameToken, async (client) => {
+      const byDishRes = await client.callTool({
+        name: "search_restaurants",
+        arguments: { dish_name: "paneer" },
+      });
+      assert.ok(!byDishRes.isError);
+      const byDish = byDishRes.structuredContent ?? parseToolResult(byDishRes);
+      assert.ok(byDish.total > 0);
+      assert.equal(hasDescriptionKey(byDish), false);
+      for (const r of byDish.restaurants) {
+        assert.equal(r.city, "Bengaluru");
+        assert.ok(r.matching_dishes.every((d) => /paneer/i.test(d.name) && !d.listed_allergens.includes("peanut")));
+      }
+
+      const missingDishRes = await client.callTool({
+        name: "search_restaurants",
+        arguments: { dish_name: "biryani" },
+      });
+      assert.ok(!missingDishRes.isError);
+      const missingDish = missingDishRes.structuredContent ?? parseToolResult(missingDishRes);
+      assert.equal(missingDish.total, 0);
+      assert.equal(missingDish.restaurants.length, 0);
+      assert.ok(Array.isArray(missingDish.alternatives) && missingDish.alternatives.length > 0);
+      assert.equal(hasDescriptionKey(missingDish), false);
+      assert.ok(
+        missingDish.alternatives.every((a) =>
+          a.sample_dishes.every((d) => !d.listed_allergens.includes("peanut"))
+        )
+      );
+
+      const byRestRes = await client.callTool({
+        name: "search_restaurants",
+        arguments: { restaurant_name: sampleRest.name },
+      });
+      assert.ok(!byRestRes.isError);
+      const byRest = byRestRes.structuredContent ?? parseToolResult(byRestRes);
+      assert.ok(byRest.total >= 1);
+      assert.ok(byRest.restaurants.some((r) => r.name === sampleRest.name));
+
+      const missingRestRes = await client.callTool({
+        name: "search_restaurants",
+        arguments: { restaurant_name: "Nonexistent Palace 999" },
+      });
+      assert.ok(!missingRestRes.isError);
+      const missingRest = missingRestRes.structuredContent ?? parseToolResult(missingRestRes);
+      assert.equal(missingRest.total, 0);
+      assert.equal(missingRest.restaurants.length, 0);
+      assert.ok(Array.isArray(missingRest.alternatives) && missingRest.alternatives.length > 0);
+      assert.equal(hasDescriptionKey(missingRest), false);
+      assert.ok(
+        missingRest.alternatives.every((a) =>
+          a.sample_dishes.every((d) => !d.listed_allergens.includes("peanut"))
+        )
+      );
+      console.log("  PASS: dish_name, restaurant_name filters work; missing name returns total=0 with safe alternatives");
+    });
+
+    // Also verify REST GET /api/restaurants supports dish_name & restaurant_name without descriptions
+    const restDishHttp = await fetch(
+      `${BASE_URL}/api/restaurants?city=Hyderabad&dish_name=biryani`
+    );
+    assert.equal(restDishHttp.status, 200);
+    const restDishBody = await restDishHttp.json();
+    assert.ok(restDishBody.total > 0);
+    assert.equal(hasDescriptionKey(restDishBody), false);
+    const restNameHttp = await fetch(
+      `${BASE_URL}/api/restaurants?city=Bengaluru&restaurant_name=${encodeURIComponent(sampleRest.name)}`
+    );
+    assert.equal(restNameHttp.status, 200);
+    const restNameBody = await restNameHttp.json();
+    assert.ok(restNameBody.restaurants.some((r) => r.name === sampleRest.name));
+    console.log("  PASS: REST GET /api/restaurants supports dish_name and restaurant_name");
   } finally {
     child.kill("SIGTERM");
     if (createdTokenHashes.length > 0) {

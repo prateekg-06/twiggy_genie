@@ -358,7 +358,7 @@ export async function getFilteredDishesByRestaurants(
     lat: number;
     lng: number;
   }>,
-  input: MenuFilterInput,
+  input: MenuFilterInput & { dish_name?: string },
   userContext?: MenuUserContext | null
 ): Promise<Map<string, MenuDishItem[]>> {
   const resultMap = new Map<string, MenuDishItem[]>();
@@ -366,14 +366,21 @@ export async function getFilteredDishesByRestaurants(
 
   const restById = new Map(restaurants.map((r) => [r.id, r]));
   const ids = restaurants.map((r) => r.id);
+  const dishNeedle = input.dish_name?.trim().toLowerCase() ?? "";
 
   const pool = getPool();
   const dishResult = await pool.query<BatchedDishRow>(
-    `SELECT restaurant_id, id, name, price, veg_type, jain_friendly, spice_level, allergens, prep_minutes, rating
-     FROM dishes
-     WHERE restaurant_id = ANY($1::text[])
-     ORDER BY restaurant_id ASC, name ASC, id ASC`,
-    [ids]
+    dishNeedle
+      ? `SELECT restaurant_id, id, name, price, veg_type, jain_friendly, spice_level, allergens, prep_minutes, rating
+         FROM dishes
+         WHERE restaurant_id = ANY($1::text[])
+           AND name ILIKE $2
+         ORDER BY restaurant_id ASC, name ASC, id ASC`
+      : `SELECT restaurant_id, id, name, price, veg_type, jain_friendly, spice_level, allergens, prep_minutes, rating
+         FROM dishes
+         WHERE restaurant_id = ANY($1::text[])
+         ORDER BY restaurant_id ASC, name ASC, id ASC`,
+    dishNeedle ? [ids, `%${dishNeedle}%`] : [ids]
   );
 
   const profileDiet = userContext?.diet ?? null;

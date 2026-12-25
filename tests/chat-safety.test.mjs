@@ -51,7 +51,15 @@ export async function run({ loadLib }) {
     assert.deepEqual(sesameDet.unmapped, ["sesame"]);
     const sesameSuffix = chatSafety.detectSafetyConstraintsFromText("I have a kiwi allergy");
     assert.deepEqual(sesameSuffix.unmapped, ["kiwi"]);
-    console.log("  PASS: Benign 'no onions'/'no problem'/'no thanks' do not block; explicit 'allergic to sesame'/'kiwi allergy' flagged");
+    const react1 = chatSafety.detectSafetyConstraintsFromText("peanuts make me sick");
+    assert.deepEqual(react1.allergens, ["peanut"]);
+    assert.equal(react1.unmapped.length, 0);
+    const react2 = chatSafety.detectSafetyConstraintsFromText("peanuts give me a reaction");
+    assert.deepEqual(react2.allergens, ["peanut"]);
+    assert.equal(react2.unmapped.length, 0);
+    const reactUnknown = chatSafety.detectSafetyConstraintsFromText("sesame gives me hives");
+    assert.deepEqual(reactUnknown.unmapped, ["sesame"]);
+    console.log("  PASS: Benign phrases ignored; explicit allergies and 'make me sick'/'give me a reaction' detected");
 
     // 3. Reproduction case: "no peanuts" persists and blocks D0023 across ALL 6 paths even with no model extras
     const userId = await makeUser("veg", ["soy"]);
