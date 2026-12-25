@@ -70,6 +70,7 @@ export function createCompiledGenieLoader() {
         "db.ts",
         "eta.ts",
         "safety.ts",
+        "chat-safety.ts",
         "profile.ts",
         "restaurants.ts",
         "menu.ts",

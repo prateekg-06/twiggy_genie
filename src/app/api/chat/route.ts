@@ -9,6 +9,13 @@ import {
 } from "ai";
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
+import {
+  buildUnmappedAllergenError,
+  detectSafetyConstraintsFromText,
+  effectiveAllergensFromProfile,
+  effectiveDietFromProfile,
+  persistChatSafetyConstraints,
+} from "@/lib/chat-safety";
 import { getPool } from "@/lib/db";
 import {
   hashUserTurnMessage,
@@ -116,7 +123,7 @@ export async function POST(request: Request) {
   }
 
   const tProfileStart = Date.now();
-  const profile = await getProfileByUserId(userId);
+  let profile = await getProfileByUserId(userId);
   const tProfileMs = Date.now() - tProfileStart;
   if (!profile) {
     return NextResponse.json(
@@ -161,6 +168,37 @@ export async function POST(request: Request) {
   }
   const lastUserMessage = messages[lastUserIdx];
   const lastUserText = extractTextFromUIMessage(lastUserMessage);
+
+  // Detect and persist chat-stated allergies, stricter diet, and explicit unrecognised allergy words
+  // BEFORE confirmation handling or calling the model (add-only / tighten-only).
+  const detectedSafety = detectSafetyConstraintsFromText(lastUserText);
+  if (
+    detectedSafety.allergens.length > 0 ||
+    detectedSafety.diet !== null ||
+    detectedSafety.unmapped.length > 0
+  ) {
+    const updatedSafety = await persistChatSafetyConstraints(userId, detectedSafety);
+    profile = {
+      ...profile,
+      chat_allergens: updatedSafety.chat_allergens,
+      chat_diet: updatedSafety.chat_diet,
+      unmapped_allergens: updatedSafety.unmapped_allergens,
+    };
+  }
+
+  const safetyNotes: string[] = [];
+  if (profile.unmapped_allergens.length > 0) {
+    const err = buildUnmappedAllergenError(profile.unmapped_allergens);
+    safetyNotes.push(
+      `Server safety block: ${err.message} ${err.next_step} Do not attempt to add items or place orders; explain this clearly to the user and ask them to resolve it.`
+    );
+  }
+  if (profile.chat_allergens.length > 0 || profile.chat_diet !== null) {
+    safetyNotes.push(
+      `Active server-enforced chat restrictions: effective diet=${effectiveDietFromProfile(profile)}, effective allergens=[${effectiveAllergensFromProfile(profile).join(", ") || "none"}]. You cannot remove these.`
+    );
+  }
+
   const currentMsgHash = hashUserTurnMessage({
     userId,
     messageId: lastUserMessage.id || `msg-${lastUserIdx}`,
@@ -271,9 +309,10 @@ export async function POST(request: Request) {
           allowedPreviewIdForTurn,
         });
         const modelMessages = await convertToModelMessages(messages);
-        const systemPrompt = confirmNote
-          ? `${buildGenieSystemPrompt(profile)}\n\n${confirmNote}`
-          : buildGenieSystemPrompt(profile);
+        const systemParts = [buildGenieSystemPrompt(profile)];
+        if (safetyNotes.length > 0) systemParts.push(safetyNotes.join("\n"));
+        if (confirmNote) systemParts.push(confirmNote);
+        const systemPrompt = systemParts.join("\n\n");
 
         const tStreamStart = Date.now();
         lastStepTime = tStreamStart;

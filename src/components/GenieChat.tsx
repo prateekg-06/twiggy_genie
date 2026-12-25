@@ -55,6 +55,11 @@ interface CartResponseData {
     warnings: string[];
   } | null;
   saved_carts: SavedCartData[];
+  chat_restrictions?: {
+    chat_allergens: string[];
+    chat_diet: string | null;
+    unmapped_allergens: string[];
+  };
 }
 
 interface OrderResponseData {
@@ -858,6 +863,56 @@ export function GenieChat({ city, diet, allergens, budgetRs }: GenieChatProps) {
                 ) : null}
               </>
             )}
+
+            {cartData &&
+            cartData.chat_restrictions &&
+            (cartData.chat_restrictions.chat_allergens.length > 0 ||
+              cartData.chat_restrictions.chat_diet !== null ||
+              cartData.chat_restrictions.unmapped_allergens.length > 0) ? (
+              <div
+                aria-label="Active chat restrictions"
+                style={{
+                  borderTop: "1px solid #eee",
+                  paddingTop: "0.5rem",
+                  display: "grid",
+                  gap: "0.3rem",
+                  fontSize: "0.8rem",
+                }}
+              >
+                <strong style={{ color: "#333" }}>Active chat restrictions</strong>
+                {cartData.chat_restrictions.chat_diet ? (
+                  <div style={{ color: "#444" }}>
+                    Diet: <strong>{cartData.chat_restrictions.chat_diet}</strong>
+                  </div>
+                ) : null}
+                {cartData.chat_restrictions.chat_allergens.length > 0 ? (
+                  <div style={{ color: "#444" }}>
+                    Allergens:{" "}
+                    <strong>
+                      {cartData.chat_restrictions.chat_allergens.join(", ")}
+                    </strong>
+                  </div>
+                ) : null}
+                {cartData.chat_restrictions.unmapped_allergens.length > 0 ? (
+                  <div
+                    role="alert"
+                    style={{
+                      color: "#b3261e",
+                      background: "#fce8e6",
+                      border: "1px solid #f2b8b5",
+                      borderRadius: 4,
+                      padding: "0.35rem 0.5rem",
+                    }}
+                  >
+                    Ordering blocked — unrecognised allergy:{" "}
+                    <strong>
+                      {cartData.chat_restrictions.unmapped_allergens.join(", ")}
+                    </strong>
+                    . <Link href="/profile">Review on Profile</Link>
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
 
             {cartData && cartData.saved_carts.length > 0 ? (
               <div

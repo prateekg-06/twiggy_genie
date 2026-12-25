@@ -2,6 +2,11 @@ import crypto from "node:crypto";
 import type { PoolClient } from "pg";
 import { z } from "zod";
 import { DIETS, type Allergen, type City, type Diet } from "@/lib/allergens";
+import {
+  buildUnmappedAllergenError,
+  effectiveAllergensFromProfile,
+  effectiveDietFromProfile,
+} from "@/lib/chat-safety";
 import { getPool } from "@/lib/db";
 import {
   ASSUMED_SPEED_LABEL,
@@ -139,6 +144,9 @@ interface ProfileRow {
   address_lng: number | null;
   diet: Diet;
   allergens: Allergen[];
+  chat_allergens: Allergen[];
+  chat_diet: Diet | null;
+  unmapped_allergens: string[];
   budget_rs: number | null;
 }
 
@@ -258,7 +266,8 @@ async function loadProfile(
   userId: string
 ): Promise<ProfileRow | null> {
   const res = await client.query<ProfileRow>(
-    `SELECT city, address, address_lat, address_lng, diet, allergens, budget_rs
+    `SELECT city, address, address_lat, address_lng, diet, allergens,
+            chat_allergens, chat_diet, unmapped_allergens, budget_rs
      FROM profiles
      WHERE user_id = $1
      LIMIT 1`,
@@ -370,8 +379,8 @@ function evaluateCartSnapshot(params: {
       },
       user: {
         city: profile.city,
-        diet: profile.diet,
-        allergens: profile.allergens ?? [],
+        diet: effectiveDietFromProfile(profile),
+        allergens: effectiveAllergensFromProfile(profile),
       },
       extraDiet: extraDiet ?? null,
       extraAllergens,
@@ -509,8 +518,15 @@ export async function previewOrder(
       );
     }
 
+    if ((profile.unmapped_allergens ?? []).length > 0) {
+      const err = buildUnmappedAllergenError(profile.unmapped_allergens);
+      await client.query("ROLLBACK");
+      inTx = false;
+      return fail(400, err.code, err.message, err.next_step, false, [err]);
+    }
+
     const allergenResolution = resolveEffectiveAllergens(
-      profile.allergens ?? [],
+      effectiveAllergensFromProfile(profile),
       input?.extra_allergens
     );
     if (!allergenResolution.ok) {
@@ -787,8 +803,13 @@ export async function validateConfirmation(
     );
   }
 
+  if ((profile.unmapped_allergens ?? []).length > 0) {
+    const err = buildUnmappedAllergenError(profile.unmapped_allergens);
+    return fail(400, err.code, err.message, err.next_step, false, [err]);
+  }
+
   const allergenResolution = resolveEffectiveAllergens(
-    profile.allergens ?? [],
+    effectiveAllergensFromProfile(profile),
     input.extraAllergens
   );
   if (!allergenResolution.ok) {

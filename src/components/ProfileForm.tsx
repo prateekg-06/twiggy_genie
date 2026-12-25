@@ -34,6 +34,16 @@ export function ProfileForm({ initialProfile }: ProfileFormProps) {
   const [savedAllergens, setSavedAllergens] = useState<string[]>(
     initialProfile?.allergens ?? []
   );
+  const [chatAllergens, setChatAllergens] = useState<string[]>(
+    initialProfile?.chat_allergens ?? []
+  );
+  const [chatDiet, setChatDiet] = useState<Diet | null>(
+    initialProfile?.chat_diet ?? null
+  );
+  const [unmappedAllergens, setUnmappedAllergens] = useState<string[]>(
+    initialProfile?.unmapped_allergens ?? []
+  );
+  const [updatingChat, setUpdatingChat] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [status, setStatus] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -111,6 +121,9 @@ export function ProfileForm({ initialProfile }: ProfileFormProps) {
       setDiet(data.profile.diet);
       setAllergensText(data.profile.allergens.join(", "));
       setSavedAllergens(data.profile.allergens);
+      setChatAllergens(data.profile.chat_allergens ?? []);
+      setChatDiet(data.profile.chat_diet ?? null);
+      setUnmappedAllergens(data.profile.unmapped_allergens ?? []);
       setBudgetRs(
         data.profile.budget_rs !== null ? String(data.profile.budget_rs) : ""
       );
@@ -248,6 +261,160 @@ export function ProfileForm({ initialProfile }: ProfileFormProps) {
           {saving ? "Saving..." : "Save profile"}
         </button>
       </form>
+
+      <section
+        aria-label="Active chat safety restrictions"
+        style={{
+          marginTop: "2rem",
+          padding: "1rem",
+          border: "1px solid #d4d4d8",
+          borderRadius: 8,
+          background: "#fafafa",
+          display: "grid",
+          gap: "0.75rem",
+        }}
+      >
+        <div>
+          <h2 style={{ margin: 0, fontSize: "1.1rem" }}>
+            Active chat safety restrictions
+          </h2>
+          <p style={{ margin: "0.25rem 0 0", fontSize: "0.85rem", color: "#555" }}>
+            Only you can remove restrictions added during chat or MCP calls. Removing them here does <strong>not</strong> change your saved profile allergies or diet above.
+          </p>
+        </div>
+
+        {chatAllergens.length === 0 &&
+        chatDiet === null &&
+        unmappedAllergens.length === 0 ? (
+          <p style={{ margin: 0, fontSize: "0.9rem", color: "#666" }}>
+            No extra chat restrictions are active.
+          </p>
+        ) : (
+          <div style={{ display: "grid", gap: "0.6rem" }}>
+            {chatDiet ? (
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "0.5rem" }}>
+                <span style={{ fontSize: "0.9rem" }}>
+                  Stricter chat diet: <strong>{chatDiet}</strong>
+                </span>
+                <button
+                  type="button"
+                  disabled={updatingChat}
+                  onClick={() => void removeChatRestriction({ type: "diet" })}
+                >
+                  Remove
+                </button>
+              </div>
+            ) : null}
+
+            {chatAllergens.length > 0 ? (
+              <div style={{ display: "grid", gap: "0.35rem" }}>
+                <strong style={{ fontSize: "0.85rem" }}>Chat allergies:</strong>
+                {chatAllergens.map((allergen) => (
+                  <div
+                    key={allergen}
+                    style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "0.5rem" }}
+                  >
+                    <span style={{ fontSize: "0.9rem" }}>{allergen}</span>
+                    <button
+                      type="button"
+                      disabled={updatingChat}
+                      onClick={() =>
+                        void removeChatRestriction({
+                          type: "allergen",
+                          value: allergen,
+                        })
+                      }
+                    >
+                      Remove
+                    </button>
+                  </div>
+                ))}
+              </div>
+            ) : null}
+
+            {unmappedAllergens.length > 0 ? (
+              <div
+                style={{
+                  display: "grid",
+                  gap: "0.35rem",
+                  padding: "0.6rem",
+                  borderRadius: 6,
+                  background: "#fce8e6",
+                  border: "1px solid #f2b8b5",
+                }}
+              >
+                <strong style={{ fontSize: "0.85rem", color: "#b3261e" }}>
+                  Unrecognised allergy words (ordering is blocked until removed):
+                </strong>
+                {unmappedAllergens.map((word) => (
+                  <div
+                    key={word}
+                    style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "0.5rem" }}
+                  >
+                    <span style={{ fontSize: "0.9rem", color: "#7f1d1d" }}>{word}</span>
+                    <button
+                      type="button"
+                      disabled={updatingChat}
+                      onClick={() =>
+                        void removeChatRestriction({
+                          type: "unmapped",
+                          value: word,
+                        })
+                      }
+                    >
+                      Remove
+                    </button>
+                  </div>
+                ))}
+              </div>
+            ) : null}
+
+            <button
+              type="button"
+              disabled={updatingChat}
+              onClick={() => void removeChatRestriction({ type: "all" })}
+            >
+              Clear all chat restrictions
+            </button>
+          </div>
+        )}
+      </section>
     </main>
   );
+
+  async function removeChatRestriction(
+    payload:
+      | { type: "allergen"; value: string }
+      | { type: "diet" }
+      | { type: "unmapped"; value: string }
+      | { type: "all" }
+  ) {
+    setError(null);
+    setStatus(null);
+    setUpdatingChat(true);
+    try {
+      const response = await fetch("/api/profile/chat-constraints", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = (await response.json().catch(() => ({}))) as {
+        profile?: ProfileData;
+        error?: string;
+      };
+      if (!response.ok || !data.profile) {
+        setError(data.error ?? "Could not remove chat restriction.");
+        return;
+      }
+      setChatAllergens(data.profile.chat_allergens ?? []);
+      setChatDiet(data.profile.chat_diet ?? null);
+      setUnmappedAllergens(data.profile.unmapped_allergens ?? []);
+      setSavedAllergens(data.profile.allergens);
+      setStatus("Chat restriction updated (saved profile allergies unchanged).");
+    } catch {
+      setError("Could not remove chat restriction. Please try again.");
+    } finally {
+      setUpdatingChat(false);
+    }
+  }
 }

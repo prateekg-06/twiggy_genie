@@ -1,6 +1,10 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { auth } from "@/lib/auth";
 import {
+  effectiveAllergensFromProfile,
+  effectiveDietFromProfile,
+} from "@/lib/chat-safety";
+import {
   getRestaurantMenu,
   menuFilterInputSchema,
   type MenuUserContext,
@@ -51,8 +55,8 @@ export async function GET(
     const profile = await getProfileByUserId(resolved.user.id);
     if (profile) {
       userContext = {
-        diet: profile.diet,
-        allergens: profile.allergens,
+        diet: effectiveDietFromProfile(profile),
+        allergens: effectiveAllergensFromProfile(profile),
         location: {
           city: profile.city,
           address_lat: profile.address_lat,
@@ -67,8 +71,8 @@ export async function GET(
       const profile = await getProfileByUserId(userId);
       if (profile) {
         userContext = {
-          diet: profile.diet,
-          allergens: profile.allergens,
+          diet: effectiveDietFromProfile(profile),
+          allergens: effectiveAllergensFromProfile(profile),
           location: {
             city: profile.city,
             address_lat: profile.address_lat,

@@ -1,6 +1,11 @@
 import type { PoolClient } from "pg";
 import { z } from "zod";
 import { DIETS, type Allergen, type City, type Diet } from "@/lib/allergens";
+import {
+  buildUnmappedAllergenError,
+  effectiveAllergensFromProfile,
+  effectiveDietFromProfile,
+} from "@/lib/chat-safety";
 import { getPool } from "@/lib/db";
 import {
   ASSUMED_SPEED_LABEL,
@@ -120,6 +125,11 @@ export interface CartView {
   saved_carts: SavedCartSummary[];
   switched: CartSwitchNotice | null;
   restored: CartRestoredNotice | null;
+  chat_restrictions?: {
+    chat_allergens: Allergen[];
+    chat_diet: Diet | null;
+    unmapped_allergens: string[];
+  };
 }
 
 export type CartOperationResult =
@@ -137,6 +147,9 @@ interface ProfileDbRow {
   address_lng: number | null;
   diet: Diet;
   allergens: Allergen[];
+  chat_allergens: Allergen[];
+  chat_diet: Diet | null;
+  unmapped_allergens: string[];
   budget_rs: number | null;
 }
 
@@ -229,7 +242,8 @@ async function loadProfile(
   userId: string
 ): Promise<ProfileDbRow | null> {
   const res = await client.query<ProfileDbRow>(
-    `SELECT city, address_lat, address_lng, diet, allergens, budget_rs
+    `SELECT city, address_lat, address_lng, diet, allergens,
+            chat_allergens, chat_diet, unmapped_allergens, budget_rs
      FROM profiles
      WHERE user_id = $1
      LIMIT 1`,
@@ -322,6 +336,14 @@ async function buildRecheckedCartView(
     [userId]
   );
 
+  const chatRestrictions = profile
+    ? {
+        chat_allergens: profile.chat_allergens ?? [],
+        chat_diet: profile.chat_diet ?? null,
+        unmapped_allergens: profile.unmapped_allergens ?? [],
+      }
+    : undefined;
+
   const active = activeRes.rows[0];
   if (!active) {
     return {
@@ -329,6 +351,7 @@ async function buildRecheckedCartView(
       saved_carts: savedCarts,
       switched: options.switched ?? null,
       restored: options.restored ?? null,
+      ...(chatRestrictions ? { chat_restrictions: chatRestrictions } : {}),
     };
   }
 
@@ -412,8 +435,8 @@ async function buildRecheckedCartView(
         },
         user: {
           city: profile.city,
-          diet: profile.diet,
-          allergens: profile.allergens ?? [],
+          diet: effectiveDietFromProfile(profile),
+          allergens: effectiveAllergensFromProfile(profile),
         },
         extraDiet: options.extraDiet ?? null,
         extraAllergens: options.extraAllergens ?? [],
@@ -448,6 +471,10 @@ async function buildRecheckedCartView(
     });
   }
 
+  if (profile && (profile.unmapped_allergens ?? []).length > 0) {
+    const err = buildUnmappedAllergenError(profile.unmapped_allergens);
+    warningSet.add(err.message);
+  }
   const deliveryFeeRs = 0;
   const totalRs = subtotalRs + deliveryFeeRs;
   const budgetRs = profile?.budget_rs ?? null;
@@ -481,7 +508,10 @@ async function buildRecheckedCartView(
       total_rs: totalRs,
       over_budget: overBudget,
       budget_rs: budgetRs,
-      has_safety_issues: !restOrderable.can_order || anyItemUnsafe,
+      has_safety_issues:
+      !restOrderable.can_order ||
+      anyItemUnsafe ||
+      (profile ? (profile.unmapped_allergens ?? []).length > 0 : false),
       warnings: [...warningSet],
       eta_meta: {
         location_source: origin.source,
@@ -493,6 +523,7 @@ async function buildRecheckedCartView(
     saved_carts: savedCarts,
     switched: options.switched ?? null,
     restored: options.restored ?? null,
+    ...(chatRestrictions ? { chat_restrictions: chatRestrictions } : {}),
   };
 }
 
@@ -679,8 +710,17 @@ async function mutateCartItem(
       );
     }
 
+    // Condition 2 & 3: block adding new items while an explicit unrecognised allergy word is pending.
+    if ((profile.unmapped_allergens ?? []).length > 0) {
+      const err = buildUnmappedAllergenError(profile.unmapped_allergens);
+      await client.query("ROLLBACK");
+      inTx = false;
+      return fail(400, err.code, err.message, err.next_step, false, [err]);
+    }
+
+    const baseAllergens = effectiveAllergensFromProfile(profile);
     const allergenResolution = resolveEffectiveAllergens(
-      profile.allergens ?? [],
+      baseAllergens,
       input.extra_allergens
     );
     if (!allergenResolution.ok) {
@@ -750,8 +790,8 @@ async function mutateCartItem(
       },
       user: {
         city: profile.city,
-        diet: profile.diet,
-        allergens: profile.allergens ?? [],
+        diet: effectiveDietFromProfile(profile),
+        allergens: baseAllergens,
       },
       extraDiet: input.extra_diet ?? null,
       extraAllergens: allergenResolution.allergens,

@@ -17,6 +17,9 @@ export interface ProfileData {
   address_lng: number | null;
   diet: Diet;
   allergens: Allergen[];
+  chat_allergens: Allergen[];
+  chat_diet: Diet | null;
+  unmapped_allergens: string[];
   budget_rs: number | null;
   updated_at: string;
 }
@@ -28,6 +31,9 @@ interface ProfileRow {
   address_lng: number | null;
   diet: Diet;
   allergens: Allergen[];
+  chat_allergens: Allergen[];
+  chat_diet: Diet | null;
+  unmapped_allergens: string[];
   budget_rs: number | null;
   updated_at: Date;
 }
@@ -130,6 +136,9 @@ function toProfileData(row: ProfileRow): ProfileData {
     address_lng: row.address_lng,
     diet: row.diet,
     allergens: row.allergens ?? [],
+    chat_allergens: row.chat_allergens ?? [],
+    chat_diet: row.chat_diet ?? null,
+    unmapped_allergens: row.unmapped_allergens ?? [],
     budget_rs: row.budget_rs,
     updated_at: row.updated_at.toISOString(),
   };
@@ -140,7 +149,8 @@ export async function getProfileByUserId(
 ): Promise<ProfileData | null> {
   const pool = getPool();
   const result = await pool.query<ProfileRow>(
-    `SELECT city, address, address_lat, address_lng, diet, allergens, budget_rs, updated_at
+    `SELECT city, address, address_lat, address_lng, diet, allergens,
+            chat_allergens, chat_diet, unmapped_allergens, budget_rs, updated_at
      FROM profiles
      WHERE user_id = $1
      LIMIT 1`,
@@ -156,6 +166,7 @@ export async function upsertProfileForUserId(
   input: ValidatedProfileInput
 ): Promise<ProfileData> {
   const pool = getPool();
+  // Never overwrite chat_allergens, chat_diet, or unmapped_allergens when saving /profile.
   const result = await pool.query<ProfileRow>(
     `INSERT INTO profiles (
        user_id, city, address, address_lat, address_lng, diet, allergens, budget_rs, updated_at
@@ -170,7 +181,8 @@ export async function upsertProfileForUserId(
        allergens   = EXCLUDED.allergens,
        budget_rs   = EXCLUDED.budget_rs,
        updated_at  = now()
-     RETURNING city, address, address_lat, address_lng, diet, allergens, budget_rs, updated_at`,
+     RETURNING city, address, address_lat, address_lng, diet, allergens,
+               chat_allergens, chat_diet, unmapped_allergens, budget_rs, updated_at`,
     [
       userId,
       input.city,

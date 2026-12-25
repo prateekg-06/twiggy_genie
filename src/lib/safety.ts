@@ -5,6 +5,7 @@ export type VegType = "veg" | "egg" | "nonveg";
 export interface ToolError {
   code:
     | "INVALID_ALLERGEN"
+    | "UNMAPPED_ALLERGEN_PENDING"
     | "RESTAURANT_CLOSED"
     | "RESTAURANT_OUTSIDE_HOURS"
     | "CITY_MISMATCH"

@@ -2,6 +2,12 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { DIETS, type City, type Diet } from "@/lib/allergens";
 import { addToCart, viewCart, type CartView } from "@/lib/cart";
+import {
+  effectiveAllergensFromProfile,
+  effectiveDietFromProfile,
+  expandAllergenWords,
+  persistChatSafetyConstraints,
+} from "@/lib/chat-safety";
 import { getFilteredDishesByRestaurants, getRestaurantMenu, type MenuUserContext } from "@/lib/menu";
 import { cancelOrder, placeOrder, trackOrder } from "@/lib/orders";
 import { previewOrder } from "@/lib/preview";
@@ -272,13 +278,61 @@ function toolOkResponse(payload: Record<string, unknown>) {
 
 function buildMenuUserContext(profile: ProfileData): MenuUserContext {
   return {
-    diet: profile.diet,
-    allergens: profile.allergens ?? [],
+    diet: effectiveDietFromProfile(profile),
+    allergens: effectiveAllergensFromProfile(profile),
     location: {
       city: profile.city,
       address_lat: profile.address_lat,
       address_lng: profile.address_lng,
     },
+  };
+}
+
+/**
+ * Validates and persists MCP-supplied extra allergens / stricter diet onto profiles
+ * (add-only / tighten-only) so every subsequent MCP or chat call enforces them.
+ */
+async function resolveAndPersistMcpConstraints(
+  userId: string,
+  profile: ProfileData,
+  extraAllergens?: readonly string[],
+  extraDiet?: Diet | null
+): Promise<
+  | { ok: true; effectiveDiet: Diet; effectiveAllergens: ReturnType<typeof effectiveAllergensFromProfile> }
+  | { ok: false; error: ToolError }
+> {
+  let mappedExtras: ReturnType<typeof effectiveAllergensFromProfile> = [];
+  if (extraAllergens && extraAllergens.length > 0) {
+    const expanded = expandAllergenWords(extraAllergens);
+    if (expanded.unknown.length > 0) {
+      return {
+        ok: false,
+        error: {
+          code: "INVALID_ALLERGEN",
+          message: `Unrecognized allergen(s): ${expanded.unknown.join(", ")}.`,
+          retryable: false,
+          next_step:
+            "Use supported allergen words (dairy, egg, fish, gluten, peanut, shellfish, soy, tree_nut, or nut/nuts).",
+        },
+      };
+    }
+    mappedExtras = expanded.mapped;
+  }
+
+  if (mappedExtras.length > 0 || extraDiet) {
+    const updated = await persistChatSafetyConstraints(userId, {
+      allergens: mappedExtras,
+      diet: extraDiet ?? null,
+    });
+    profile.chat_allergens = updated.chat_allergens;
+    profile.chat_diet = updated.chat_diet;
+    profile.unmapped_allergens = updated.unmapped_allergens;
+  }
+
+  return {
+    ok: true,
+    effectiveDiet: effectiveDietFromProfile(profile),
+    effectiveAllergens: effectiveAllergensFromProfile(profile),
   };
 }
 
@@ -440,17 +494,19 @@ export function createTwiggyMcpServer(
         });
       }
 
-      const allergenRes = resolveEffectiveAllergens(
-        profile.allergens,
-        args.exclude_allergens
+      const constraintRes = await resolveAndPersistMcpConstraints(
+        userId,
+        profile,
+        args.exclude_allergens,
+        args.diet ?? null
       );
-      if (!allergenRes.ok) {
-        return toolErrorResponse(allergenRes.error);
+      if (!constraintRes.ok) {
+        return toolErrorResponse(constraintRes.error);
       }
 
-      const effectiveDiet = (stricterDiet(profile.diet, args.diet ?? null) ??
-        profile.diet) as Diet;
-      const effectiveAllergens = allergenRes.allergens;
+      const effectiveDiet = constraintRes.effectiveDiet;
+      const effectiveAllergens = constraintRes.effectiveAllergens;
+      const activeUserContext = buildMenuUserContext(profile);
       const includeClosed = args.include_closed ?? false;
       const limit = Math.min(
         args.limit ?? SEARCH_COMPACT_MAX_RESTAURANTS,
@@ -486,7 +542,7 @@ export function createTwiggyMcpServer(
           max_price: args.max_price,
           max_eta: args.max_eta,
         },
-        userContext
+        activeUserContext
       );
 
       const matchedRestaurants = [];
@@ -677,24 +733,26 @@ export function createTwiggyMcpServer(
       },
     },
     async (args) => {
-      const allergenRes = resolveEffectiveAllergens(
-        profile.allergens,
-        args.exclude_allergens
+      const constraintRes = await resolveAndPersistMcpConstraints(
+        userId,
+        profile,
+        args.exclude_allergens,
+        args.diet ?? null
       );
-      if (!allergenRes.ok) {
-        return toolErrorResponse(allergenRes.error);
+      if (!constraintRes.ok) {
+        return toolErrorResponse(constraintRes.error);
       }
 
       const menuRes = await getRestaurantMenu(
         args.restaurant_id,
         {
-          diet: args.diet,
-          exclude_allergens: allergenRes.allergens,
+          diet: constraintRes.effectiveDiet,
+          exclude_allergens: constraintRes.effectiveAllergens,
           min_spice: args.min_spice,
           max_price: args.max_price,
           max_eta: args.max_eta,
         },
-        userContext,
+        buildMenuUserContext(profile),
         options
       );
 
@@ -784,13 +842,22 @@ export function createTwiggyMcpServer(
       outputSchema: cartOutputShape,
     },
     async (args) => {
+      const constraintRes = await resolveAndPersistMcpConstraints(
+        userId,
+        profile,
+        args.extra_allergens,
+        args.extra_diet ?? null
+      );
+      if (!constraintRes.ok) {
+        return toolErrorResponse(constraintRes.error);
+      }
       const res = await addToCart(
         userId,
         {
           dish_id: args.dish_id,
           quantity: args.quantity,
           extra_diet: args.extra_diet,
-          extra_allergens: args.extra_allergens,
+          extra_allergens: constraintRes.effectiveAllergens,
         },
         options
       );
@@ -881,11 +948,20 @@ export function createTwiggyMcpServer(
       },
     },
     async (args) => {
+      const constraintRes = await resolveAndPersistMcpConstraints(
+        userId,
+        profile,
+        args.extra_allergens,
+        args.extra_diet ?? null
+      );
+      if (!constraintRes.ok) {
+        return toolErrorResponse(constraintRes.error);
+      }
       const res = await previewOrder(
         userId,
         {
           extra_diet: args.extra_diet,
-          extra_allergens: args.extra_allergens,
+          extra_allergens: constraintRes.effectiveAllergens,
         },
         options
       );
@@ -970,13 +1046,22 @@ export function createTwiggyMcpServer(
       },
     },
     async (args) => {
+      const constraintRes = await resolveAndPersistMcpConstraints(
+        userId,
+        profile,
+        args.extra_allergens,
+        args.extra_diet ?? null
+      );
+      if (!constraintRes.ok) {
+        return toolErrorResponse(constraintRes.error);
+      }
       const res = await placeOrder(
         userId,
         {
           confirmation_id: args.confirmation_id,
           acknowledge_high_value: args.acknowledge_high_value ?? false,
           extra_diet: args.extra_diet,
-          extra_allergens: args.extra_allergens,
+          extra_allergens: constraintRes.effectiveAllergens,
         },
         options
       );
