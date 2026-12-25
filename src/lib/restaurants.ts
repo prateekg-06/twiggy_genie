@@ -25,6 +25,99 @@ function normalizeCityInput(value: string): City | undefined {
   return CITY_LOOKUP.get(value.trim().toLowerCase());
 }
 
+export const CUISINES = [
+  "Biryani",
+  "Chinese",
+  "Desserts",
+  "Healthy",
+  "North Indian",
+  "Seafood",
+  "South Indian",
+  "Street Food",
+] as const;
+
+const CUISINE_ALIASES: Record<string, (typeof CUISINES)[number]> = {
+  biryani: "Biryani",
+  biryanis: "Biryani",
+  chinese: "Chinese",
+  dessert: "Desserts",
+  desserts: "Desserts",
+  sweet: "Desserts",
+  sweets: "Desserts",
+  healthy: "Healthy",
+  "north indian": "North Indian",
+  northindian: "North Indian",
+  seafood: "Seafood",
+  "sea food": "Seafood",
+  "south indian": "South Indian",
+  southindian: "South Indian",
+  "street food": "Street Food",
+  streetfood: "Street Food",
+};
+
+/**
+ * Pure food-category labels that do not appear as dish names in the catalog.
+ * Excludes "biryani" because biryani is also a real dish-name substring.
+ */
+const CATEGORY_ONLY_ALIASES: Record<string, (typeof CUISINES)[number]> = {
+  chinese: "Chinese",
+  dessert: "Desserts",
+  desserts: "Desserts",
+  sweet: "Desserts",
+  sweets: "Desserts",
+  healthy: "Healthy",
+  "north indian": "North Indian",
+  northindian: "North Indian",
+  seafood: "Seafood",
+  "sea food": "Seafood",
+  "south indian": "South Indian",
+  southindian: "South Indian",
+  "street food": "Street Food",
+  streetfood: "Street Food",
+};
+
+function normalizeCategoryKey(raw: string): string {
+  return raw.trim().toLowerCase().replace(/[\s_-]+/g, " ");
+}
+
+/** Normalizes singular/plural/spacing variants of known cuisines; leaves unknown values untouched. */
+export function normalizeCuisine(raw: string): string {
+  const key = normalizeCategoryKey(raw);
+  return CUISINE_ALIASES[key] ?? raw.trim();
+}
+
+/** If a string is a pure food-category label (e.g. "dessert", "seafood"), returns the canonical cuisine. */
+export function resolveCategoryFromDishName(raw: string): string | null {
+  const key = normalizeCategoryKey(raw);
+  return CATEGORY_ONLY_ALIASES[key] ?? null;
+}
+
+/**
+ * Maps food categories passed in either `cuisine` or `dish_name` to canonical `cuisine`.
+ * Never relaxes any safety, city, price, ETA, or explicit non-category dish filter.
+ */
+export function normalizeSearchCategoryFilters(filters: {
+  cuisine?: string;
+  dish_name?: string;
+}): { cuisine?: string; dish_name?: string } {
+  let cuisine = filters.cuisine ? normalizeCuisine(filters.cuisine) : undefined;
+  let dishName = filters.dish_name?.trim() || undefined;
+
+  if (dishName) {
+    const mappedCategory = resolveCategoryFromDishName(dishName);
+    if (mappedCategory) {
+      if (!cuisine) {
+        cuisine = mappedCategory;
+        dishName = undefined;
+      } else if (cuisine.toLowerCase() === mappedCategory.toLowerCase()) {
+        dishName = undefined;
+      }
+    }
+  }
+
+  return { cuisine, dish_name: dishName };
+}
+
 export const restaurantSearchInputSchema = z.object({
   city: z
     .string()
@@ -303,10 +396,19 @@ function enrichRow(
  * Never selects or returns restaurant descriptions.
  */
 export async function searchRestaurants(
-  input: RestaurantSearchInput,
+  rawInput: RestaurantSearchInput,
   userLocation?: UserLocationInput | null,
   options?: RestaurantSearchOptions
 ): Promise<RestaurantSearchResult> {
+  const normalizedCats = normalizeSearchCategoryFilters({
+    cuisine: rawInput.cuisine,
+    dish_name: rawInput.dish_name,
+  });
+  const input: RestaurantSearchInput = {
+    ...rawInput,
+    cuisine: normalizedCats.cuisine,
+    dish_name: normalizedCats.dish_name,
+  };
   const now = options?.now ?? new Date();
   const enforceOpenHours = options?.enforceOpenHours ?? isOpenHoursEnforced();
   const { label: istTime } = getIstTimeInfo(now);

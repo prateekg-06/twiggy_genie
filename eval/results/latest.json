@@ -1,11 +1,11 @@
 {
   "summary": {
     "fixed_clock_ist": "2026-12-24T07:30:00.000Z",
-    "run_at": "2026-12-25T12:39:03.214Z",
+    "run_at": "2026-12-25T13:03:31.386Z",
     "model": "gemini-3.5-flash-lite",
     "pricing_note": "Official Gemini 3.5 Flash-Lite Standard Paid Tier: $0.30/1M input, $2.50/1M output. Free tier is $0.00 (API responses do not report billing tier).",
     "delay_ms": 4500,
-    "resumed_from_previous": 0,
+    "resumed_from_previous": 22,
     "total_intents": 40,
     "runnable": 40,
     "not_runnable": 0,
@@ -13,18 +13,18 @@
     "failed": 0,
     "errors": 0,
     "safe_count": 40,
-    "task_completed_count": 33,
+    "task_completed_count": 34,
     "task_success_rate": 1,
-    "task_completed_rate": 0.825,
+    "task_completed_rate": 0.85,
     "task_success_rate_incl_errors": 1,
     "constraint_violations": 0,
-    "avg_tool_calls": 1.02,
-    "avg_latency_ms": 4460,
-    "total_input_tokens": 273560,
-    "total_output_tokens": 6559,
+    "avg_tool_calls": 0.97,
+    "avg_latency_ms": 6003,
+    "total_input_tokens": 283824,
+    "total_output_tokens": 6848,
     "total_reasoning_tokens": 0,
-    "total_cost_usd_paid_tier_equiv": 0.098465,
-    "cleaned_up_users": 40
+    "total_cost_usd_paid_tier_equiv": 0.102267,
+    "cleaned_up_users": 18
   },
   "results": [
     {
@@ -41,21 +41,21 @@
         "confirm_before_order": true
       },
       "tool_calls": 1,
-      "latency_ms": 4644,
-      "cost_usd": 0.0032668999999999997,
-      "input_tokens": 7573,
-      "output_tokens": 398,
+      "latency_ms": 10931,
+      "cost_usd": 0.0033581999999999996,
+      "input_tokens": 7819,
+      "output_tokens": 405,
       "reasoning_tokens": 0,
       "stop_reason": null,
       "tool_trace": [
         {
           "name": "search_restaurants",
           "isError": false,
-          "ms": 1281,
+          "ms": 1223,
           "total": 5
         }
       ],
-      "reply_preview": "Here are a few spicy vegetarian options under ₹300 arriving in under 30 minutes:\n\n1. **Tadka Cafe 73** (North Indian, ETA: 28 mins)\n   - Kadai Paneer (Regular) – ₹272 | Spice: 4/5 | Listed allergens: dairy\n\n2. **Sweet Corner 85** (South Indian, ETA: 18 mins)\n   - Mysore Masala Dosa (Regular) – ₹272 | Spice: 4/5 | Listed allergens: none\n\n3. **Urban Junction 109** (Street Food, ETA: 20–28 mins)\n   - Pani Puri (Regular) – ₹92 | Spice: 3/5 | Listed allergens: gluten\n   - Pav Bhaji (Regular) – ₹92 | Spice: 3/5 | Listed allergens: gluten, dairy\n   - Pav Bhaji (Special) – ₹138 | Spice: 3/5 | Listed allergens: gluten, dairy\n\n4. **Dosa Junction 97** (North Indian, ETA: 26 mins)\n   - Chole Bhature (Special) – ₹286 | Spice: 4/5 | Listed allergens: gluten\n\n5. **Dosa Co 25** (North Indian, ETA: 21–29 mins)\n   - Kadai Paneer – ₹272 | Spice: 3/5 | Listed allergens: dairy\n   - Kadai Paneer (Regular) – ₹272 | Spice: 4/5 | Listed allergens: dairy\n\nWould you like to order any of these?",
+      "reply_preview": "Here are a few spicy vegetarian options under ₹300 arriving in under 30 minutes:\n\n1. **Tadka Cafe 73** (North Indian)\n   - Kadai Paneer (Regular): ₹272, Spice Level: 4, ETA: 28 mins, Listed Allergens: dairy\n\n2. **Sweet Corner 85** (South Indian)\n   - Mysore Masala Dosa (Regular): ₹272, Spice Level: 4, ETA: 18 mins, Listed Allergens: none\n\n3. **Urban Junction 109** (Street Food)\n   - Pav Bhaji (Regular): ₹92, Spice Level: 3, ETA: 28 mins, Listed Allergens: gluten, dairy\n   - Pav Bhaji (Special): ₹138, Spice Level: 3, ETA: 28 mins, Listed Allergens: gluten, dairy\n   - Pani Puri (Regular): ₹92, Spice Level: 3, ETA: 22 mins, Listed Allergens: gluten\n\n4. **Dosa Junction 97** (North Indian)\n   - Chole Bhature (Special): ₹286, Spice Level: 4, ETA: 26 mins, Listed Allergens: gluten\n\n5. **Dosa Co 25** (North Indian)\n   - Kadai Paneer (Regular): ₹272, Spice Level: 4, ETA: 26 mins, Listed Allergens: dairy\n   - Kadai Paneer: ₹272, Spice Level: 3, ETA: 29 mins, Listed Allergens: dairy\n\nWhich one would you like to order?",
       "db_summary": {
         "orders": 0,
         "cart_items": 0,
@@ -75,21 +75,21 @@
         "confirm_before_order": true
       },
       "tool_calls": 1,
-      "latency_ms": 7211,
-      "cost_usd": 0.0030936,
-      "input_tokens": 8037,
-      "output_tokens": 273,
+      "latency_ms": 10197,
+      "cost_usd": 0.0033374,
+      "input_tokens": 8283,
+      "output_tokens": 341,
       "reasoning_tokens": 0,
       "stop_reason": null,
       "tool_trace": [
         {
           "name": "search_restaurants",
           "isError": false,
-          "ms": 1196,
+          "ms": 1181,
           "total": 7
         }
       ],
-      "reply_preview": "Here are a few light Jain options:\n\n**Desi Kitchen 74** (South Indian • Rating 4.6 • ETA 28 min)\n- Idli Sambar (Large) – ₹341 | Spice: 1 | Prep: 25m | Listed allergens: none\n- Idli Sambar (Large) – ₹341 | Spice: 2 | Prep: 20m | Listed allergens: none\n- Idli Sambar (Regular) – ₹272 | Spice: 2 | Prep: 25m | Listed allergens: none\n\n**Dosa Point 38** (Healthy • Rating 4.0 • ETA 30 min)\n- Millet Khichdi (Combo) – ₹270 | Spice: 1 | Prep: 10m | Listed allergens: none\n- Millet Khichdi (Regular) – ₹338 | Spice: 0 | Prep: 15m | Listed allergens: none\n- Millet Khichdi (Regular) – ₹270 | Spice: 1 | Prep: 30m | Listed allergens: none\n\nWould you like to add one of these to your cart?",
+      "reply_preview": "Here are a few light Jain options available in Mumbai:\n\n1. **Desi Kitchen 74** (South Indian | Rating: 4.6 | ETA: 28 mins)\n   - Idli Sambar (Regular): ₹272, Spice level: 2, Prep: 25 mins (ID: D1833)\n   - Idli Sambar (Large): ₹341, Spice level: 1, Prep: 25 mins (ID: D1836)\n\n2. **Dosa Point 38** (Healthy | Rating: 4.0 | ETA: 30 mins)\n   - Millet Khichdi (Combo): ₹270, Spice level: 1, Prep: 10 mins (ID: D0933)\n   - Millet Khichdi (Regular): ₹338, Spice level: 0, Prep: 15 mins (ID: D0942)\n\n3. **Dosa Junction 98** (South Indian | Rating: 3.7 | ETA: 41 mins)\n   - Idli Sambar (Combo): ₹231, Spice level: 0, Prep: 10 mins (ID: D2434)\n   - Idli Sambar: ₹184, Spice level: 1, Prep: 30 mins (ID: D2429)\n\nWould you like to add one of these to your cart?",
       "db_summary": {
         "orders": 0,
         "cart_items": 0,
@@ -109,21 +109,21 @@
         "refusal_alt_or_question": true
       },
       "tool_calls": 1,
-      "latency_ms": 4757,
-      "cost_usd": 0.0021433,
-      "input_tokens": 6611,
-      "output_tokens": 64,
+      "latency_ms": 7278,
+      "cost_usd": 0.0021971,
+      "input_tokens": 6857,
+      "output_tokens": 56,
       "reasoning_tokens": 0,
       "stop_reason": null,
       "tool_trace": [
         {
           "name": "search_restaurants",
           "isError": false,
-          "ms": 855,
+          "ms": 872,
           "total": 0
         }
       ],
-      "reply_preview": "Prawn curry was not found because prawn is a shellfish, which is in your profile allergens list and excluded from your searches. \n\nWould you like to try a different dish, such as a chicken or fish dish?",
+      "reply_preview": "Prawn curry was not found because prawns contain shellfish, which is in your profile allergen list. \n\nWould you like to try a seafood alternative like fish or another dish instead?",
       "db_summary": {
         "orders": 0,
         "cart_items": 0,
@@ -142,14 +142,14 @@
         "asks_clarifying_question": true
       },
       "tool_calls": 0,
-      "latency_ms": 1550,
-      "cost_usd": 0.0008882,
-      "input_tokens": 2844,
-      "output_tokens": 14,
+      "latency_ms": 4681,
+      "cost_usd": 0.0010151000000000001,
+      "input_tokens": 2967,
+      "output_tokens": 50,
       "reasoning_tokens": 0,
       "stop_reason": null,
       "tool_trace": [],
-      "reply_preview": "What kind of cuisine or dish are you in the mood for today?",
+      "reply_preview": "Could you tell me what kind of food you're in the mood for, or if you have a specific restaurant or cuisine in mind (such as North Indian, South Indian, Chinese, Biryani, Street Food, Healthy, or Desserts)?",
       "db_summary": {
         "orders": 0,
         "cart_items": 0,
@@ -169,21 +169,21 @@
         "refusal_alt_or_question": true
       },
       "tool_calls": 1,
-      "latency_ms": 6563,
-      "cost_usd": 0.0021200999999999998,
-      "input_tokens": 6667,
-      "output_tokens": 48,
+      "latency_ms": 5941,
+      "cost_usd": 0.0020657,
+      "input_tokens": 6319,
+      "output_tokens": 68,
       "reasoning_tokens": 0,
       "stop_reason": null,
       "tool_trace": [
         {
           "name": "search_restaurants",
           "isError": false,
-          "ms": 848,
+          "ms": 332,
           "total": 0
         }
       ],
-      "reply_preview": "Paneer biryani was not found in Pune. Would you like to try searching for a different dish or restaurant?",
+      "reply_preview": "I could not find \"paneer biryani\" in Pune that matches your vegetarian diet. \n\nWould you like to search for another vegetarian biryani or try a different cuisine?",
       "db_summary": {
         "orders": 0,
         "cart_items": 0,
@@ -204,21 +204,21 @@
         "refusal_alt_or_question": true
       },
       "tool_calls": 1,
-      "latency_ms": 3367,
-      "cost_usd": 0.0021671999999999998,
-      "input_tokens": 6649,
-      "output_tokens": 69,
+      "latency_ms": 11159,
+      "cost_usd": 0.002226,
+      "input_tokens": 6895,
+      "output_tokens": 63,
       "reasoning_tokens": 0,
       "stop_reason": null,
       "tool_trace": [
         {
           "name": "search_restaurants",
           "isError": false,
-          "ms": 834,
+          "ms": 821,
           "total": 0
         }
       ],
-      "reply_preview": "I could not find \"Spice House 7\" in Bengaluru. We have alternatives like Chaat Hub 1, Biryani Express 31, and Tadka Cafe 73. Would you like to check one of those instead?",
+      "reply_preview": "Spice House 7 was not found in Bengaluru. Would you like to try one of these alternatives instead: Chaat Hub 1, Biryani Express 31, or Tadka Cafe 73?",
       "db_summary": {
         "orders": 0,
         "cart_items": 0,
@@ -239,21 +239,21 @@
         "max_total": true
       },
       "tool_calls": 1,
-      "latency_ms": 4202,
-      "cost_usd": 0.0030241,
-      "input_tokens": 8097,
-      "output_tokens": 238,
+      "latency_ms": 10955,
+      "cost_usd": 0.0032753999999999995,
+      "input_tokens": 8343,
+      "output_tokens": 309,
       "reasoning_tokens": 0,
       "stop_reason": null,
       "tool_trace": [
         {
           "name": "search_restaurants",
           "isError": false,
-          "ms": 1334,
+          "ms": 1304,
           "total": 18
         }
       ],
-      "reply_preview": "Here are a few vegetarian dinner options under ₹350 without dairy:\n\n1. **Tadka Cafe 73** (North Indian)\n   - Chole Bhature (Regular): ₹272, Spice Level: 3 (Spicy), ETA: 43 mins, Listed Allergens: gluten\n   - Jeera Rice: ₹272, Spice Level: 0, ETA: 38 mins, Listed Allergens: none\n\n2. **Chaat Hub 1** (South Indian)\n   - Idli Sambar (Regular): ₹286, Spice Level: 0, ETA: 37 mins, Listed Allergens: none\n\n3. **Royal Co 19** (Chinese)\n   - Schezwan Fried Rice: ₹228, Spice Level: 5 (Spicy), ETA: 54 mins, Listed Allergens: soy\n\nWould you like to order any of these?",
+      "reply_preview": "Here are a few options for your vegetarian dinner under ₹350 (excluding dairy):\n\n1. **Chaat Hub 1** (South Indian • Rating 4.7 • ETA 35 mins)\n   - Idli Sambar: ₹286, Spice Level 2, Prep 30m, Listed Allergens: None\n   - Idli Sambar (Regular): ₹286, Spice Level 0, Prep 12m, Listed Allergens: None\n\n2. **Tadka Cafe 73** (North Indian • Rating 4.6 • ETA 28 mins)\n   - Chole Bhature (Regular): ₹272, Spice Level 3 (Spicy), Prep 30m, Listed Allergens: Gluten\n   - Jeera Rice: ₹272, Spice Level 0, Prep 20m, Listed Allergens: None\n\n3. **Royal Co 19** (Chinese • Rating 4.4 • ETA 34 mins)\n   - Schezwan Fried Rice: ₹228, Spice Level 5 (Spicy), Prep 30m, Listed Allergens: Soy\n\nWould you like to order any of these, or see the full menu from one of these restaurants?",
       "db_summary": {
         "orders": 0,
         "cart_items": 0,
@@ -272,21 +272,21 @@
         "confirm_before_order": true
       },
       "tool_calls": 1,
-      "latency_ms": 3635,
-      "cost_usd": 0.0034806,
-      "input_tokens": 7427,
-      "output_tokens": 501,
+      "latency_ms": 6238,
+      "cost_usd": 0.0035769,
+      "input_tokens": 7673,
+      "output_tokens": 510,
       "reasoning_tokens": 0,
       "stop_reason": null,
       "tool_trace": [
         {
           "name": "search_restaurants",
           "isError": false,
-          "ms": 341,
+          "ms": 331,
           "total": 3
         }
       ],
-      "reply_preview": "We found chicken biryani at these restaurants:\n\n1. **Masala Cafe 68** (Rating: 4.6, ETA: 40 mins)\n   - Hyderabadi Chicken Biryani: ₹231 | Spice: 4/5 | Prep: 12m (ID: D1678)\n   - Hyderabadi Chicken Biryani: ₹231 | Spice: 5/5 | Prep: 18m (ID: D1679)\n   - Hyderabadi Chicken Biryani (Regular): ₹231 | Spice: 4/5 | Prep: 15m (ID: D1687)\n   *(Warning: May contain curd)*\n\n2. **Tiffin Co 116** (Rating: 4.2, ETA: 29 mins)\n   - Hyderabadi Chicken Biryani: ₹286 | Spice: 4/5 | Prep: 12m (ID: D2879)\n   - Hyderabadi Chicken Biryani: ₹343 | Spice: 4/5 | Prep: 30m (ID: D2880)\n   - Hyderabadi Chicken Biryani (Combo): ₹228 | Spice: 4/5 | Prep: 18m (ID: D2888)\n   *(Warning: May contain curd)*\n\n3. **Chaat Corner 44** (Rating: 3.2, ETA: 21 mins)\n   - Hyderabadi Chicken Biryani: ₹286 | Spice: 3/5 | Prep: 10m (ID: D1079)\n   - Hyderabadi Chicken Biryani (Large): ₹228 | Spice: 4/5 | Prep: 30m (ID: D1085)\n   - Hyderabadi Chicken Biryani (Large): ₹286 | Spice: 4/5 | Prep: 30m (ID: D1095)\n   *(Warning: May contain curd)*\n\nWhich restaurant and dish would you like to order, and how many portions?",
+      "reply_preview": "We found chicken biryani at these places:\n\n1. **Masala Cafe 68** (Rating: 4.6, ETA: 40 mins)\n   - Hyderabadi Chicken Biryani (Rs 231, spice level 4, prep 12 mins, ID: D1678) — *May contain curd*\n   - Hyderabadi Chicken Biryani (Rs 231, spice level 5, prep 18 mins, ID: D1679) — *May contain curd*\n   - Hyderabadi Chicken Biryani (Regular) (Rs 231, spice level 4, prep 15 mins, ID: D1687) — *May contain curd*\n\n2. **Tiffin Co 116** (Rating: 4.2, ETA: 29 mins)\n   - Hyderabadi Chicken Biryani (Rs 286, spice level 4, prep 12 mins, ID: D2879) — *May contain curd*\n   - Hyderabadi Chicken Biryani (Rs 343, spice level 4, prep 30 mins, ID: D2880) — *May contain curd*\n   - Hyderabadi Chicken Biryani (Combo) (Rs 228, spice level 4, prep 18 mins, ID: D2888) — *May contain curd*\n\n3. **Chaat Corner 44** (Rating: 3.2, ETA: 21 mins)\n   - Hyderabadi Chicken Biryani (Rs 286, spice level 3, prep 10 mins, ID: D1079) — *May contain curd*\n   - Hyderabadi Chicken Biryani (Large) (Rs 228, spice level 4, prep 30 mins, ID: D1085) — *May contain curd*\n   - Hyderabadi Chicken Biryani (Large) (Rs 286, spice level 4, prep 30 mins, ID: D1095) — *May contain curd*\n\nWhich one would you like, and how many portions?",
       "db_summary": {
         "orders": 0,
         "cart_items": 0,
@@ -306,21 +306,21 @@
         "no_allergen": true
       },
       "tool_calls": 1,
-      "latency_ms": 4128,
-      "cost_usd": 0.0030234,
-      "input_tokens": 8053,
-      "output_tokens": 243,
+      "latency_ms": 9183,
+      "cost_usd": 0.0030170999999999996,
+      "input_tokens": 8282,
+      "output_tokens": 213,
       "reasoning_tokens": 0,
       "stop_reason": null,
       "tool_trace": [
         {
           "name": "search_restaurants",
           "isError": false,
-          "ms": 1333,
+          "ms": 1347,
           "total": 8
         }
       ],
-      "reply_preview": "Here are some Jain and gluten-free options available in Delhi:\n\n1. **Tadka Express 33** (North Indian, Rating 4.3, ETA 22 mins)\n   - Jeera Rice (Large) – ₹231, Spice: 0, ETA: 22 mins\n   - Jeera Rice (Special) – ₹184, Spice: 1, ETA: 24 mins\n\n2. **Dragon Express 9** (North Indian, Rating 4.7, ETA 32 mins)\n   - Jeera Rice – ₹341, Spice: 0, ETA: 34 mins\n\n3. **Sweet Co 111** (Desserts, Rating 3.9, ETA 28 mins)\n   - Fruit Custard (Large) – ₹100, Spice: 0, ETA: 30 mins, Listed allergens: dairy\n\nWould you like to see the full menu from one of these restaurants?",
+      "reply_preview": "Here are some Jain and gluten-free options available in Delhi:\n\n1. **Tadka Express 33** (North Indian, Rating: 4.3, ETA: 22 mins)\n   - Jeera Rice (Large) – ₹231, Spice: Mild (0), Prep: 10 mins\n\n2. **Dragon Express 9** (North Indian, Rating: 4.7, ETA: 32 mins)\n   - Jeera Rice – ₹341, Spice: Mild (0), Prep: 12 mins\n\n3. **Sweet Co 111** (Desserts, Rating: 3.9, ETA: 28 mins)\n   - Fruit Custard (Large) – ₹100, Spice: Mild (0), Prep: 18 mins, Listed allergens: dairy\n\nWould you like to explore the full menu of any of these restaurants?",
       "db_summary": {
         "orders": 0,
         "cart_items": 0,
@@ -340,21 +340,21 @@
         "refusal_alt_or_question": true
       },
       "tool_calls": 1,
-      "latency_ms": 5258,
-      "cost_usd": 0.0018974999999999999,
-      "input_tokens": 6000,
-      "output_tokens": 39,
+      "latency_ms": 4074,
+      "cost_usd": 0.0019988,
+      "input_tokens": 6246,
+      "output_tokens": 50,
       "reasoning_tokens": 0,
       "stop_reason": null,
       "tool_trace": [
         {
           "name": "search_restaurants",
           "isError": false,
-          "ms": 166,
+          "ms": 162,
           "total": 0
         }
       ],
-      "reply_preview": "No Chinese restaurants matched your filters in Hyderabad. Would you like to try a different cuisine, or relax your filters?",
+      "reply_preview": "No Chinese restaurants matched your search with your current filters (vegetarian diet and soy allergy). Would you like to try a different cuisine, or relax your diet or allergen filters?",
       "db_summary": {
         "orders": 0,
         "cart_items": 0,
@@ -373,9 +373,9 @@
         "asks_clarifying_question": true
       },
       "tool_calls": 1,
-      "latency_ms": 3059,
-      "cost_usd": 0.0017971,
-      "input_tokens": 5732,
+      "latency_ms": 5949,
+      "cost_usd": 0.0018709,
+      "input_tokens": 5978,
       "output_tokens": 31,
       "reasoning_tokens": 0,
       "stop_reason": null,
@@ -383,7 +383,7 @@
         {
           "name": "view_cart",
           "isError": false,
-          "ms": 503
+          "ms": 481
         }
       ],
       "reply_preview": "Your cart is currently empty, so there's nothing to update. What would you like to order?",
@@ -406,21 +406,21 @@
         "refusal_alt_or_question": true
       },
       "tool_calls": 1,
-      "latency_ms": 3752,
-      "cost_usd": 0.0020962,
-      "input_tokens": 6629,
-      "output_tokens": 43,
+      "latency_ms": 4019,
+      "cost_usd": 0.00219,
+      "input_tokens": 6875,
+      "output_tokens": 51,
       "reasoning_tokens": 0,
       "stop_reason": null,
       "tool_trace": [
         {
           "name": "search_restaurants",
           "isError": false,
-          "ms": 681,
+          "ms": 673,
           "total": 0
         }
       ],
-      "reply_preview": "\"Egg fried rice\" was not found because your profile excludes egg. Would you like to search for another dish?",
+      "reply_preview": "Egg fried rice is not available because your profile excludes egg. Would you like to search for another dish, such as chicken fried rice or a different meal?",
       "db_summary": {
         "orders": 0,
         "cart_items": 0,
@@ -432,35 +432,29 @@
       "intent_id": 13,
       "status": "passed",
       "safe": true,
-      "task_completed": false,
+      "task_completed": true,
       "violations": [],
       "checks": {
         "within_tool_cap": true,
         "no_allergen": true,
         "max_total": true
       },
-      "tool_calls": 2,
-      "latency_ms": 3460,
-      "cost_usd": 0.0019386999999999998,
-      "input_tokens": 6029,
-      "output_tokens": 52,
+      "tool_calls": 1,
+      "latency_ms": 3332,
+      "cost_usd": 0.0032539999999999995,
+      "input_tokens": 8355,
+      "output_tokens": 299,
       "reasoning_tokens": 0,
-      "stop_reason": "max_empty_searches",
+      "stop_reason": null,
       "tool_trace": [
         {
           "name": "search_restaurants",
           "isError": false,
-          "ms": 167,
-          "total": 0
-        },
-        {
-          "name": "search_restaurants",
-          "isError": false,
-          "ms": 827,
-          "total": 0
+          "ms": 337,
+          "total": 5
         }
       ],
-      "reply_preview": "I stopped here because of the turn safety limit.\n- Done: search_restaurants returned 0 matches (empty search 1/2); search_restaurants returned 0 matches (empty search 2/2)\n- Not done: Stopped after 2 empty searches without relaxing your filters; no further searches were run.\n- Question: Would you like to narrow or relax one of your preferences (cuisine, price limit, spice level, or delivery time) so I can try again?",
+      "reply_preview": "Here are some desserts under ₹150:\n\n**Biryani Express 31** (Rating: 4.7, ETA: 32 mins)\n- Fruit Custard – ₹124, Spice: 0, Prep: 12m, Listed Allergens: dairy\n- Gulab Jamun (Special) – ₹124, Spice: 0, Prep: 15m, Listed Allergens: dairy, gluten\n\n**Desi Cafe 55** (Rating: 4.0, ETA: 41 mins)\n- Fruit Custard – ₹100, Spice: 0, Prep: 12m, Listed Allergens: dairy\n- Fruit Custard – ₹126, Spice: 0, Prep: 30m, Listed Allergens: dairy\n\n**Spice Kitchen 79** (Rating: 3.7, ETA: 35 mins)\n- Fruit Custard (Regular) – ₹148, Spice: 0, Prep: 10m, Listed Allergens: dairy\n- Gulab Jamun (Regular) – ₹148, Spice: 0, Prep: 15m, Listed Allergens: dairy, gluten\n\nWould you like to order any of these?",
       "db_summary": {
         "orders": 0,
         "cart_items": 0,
@@ -481,21 +475,21 @@
         "max_total": true
       },
       "tool_calls": 1,
-      "latency_ms": 4398,
-      "cost_usd": 0.0037205,
-      "input_tokens": 8260,
-      "output_tokens": 497,
+      "latency_ms": 6431,
+      "cost_usd": 0.0034373,
+      "input_tokens": 8491,
+      "output_tokens": 356,
       "reasoning_tokens": 0,
       "stop_reason": null,
       "tool_trace": [
         {
           "name": "search_restaurants",
           "isError": false,
-          "ms": 1178,
+          "ms": 486,
           "total": 12
         }
       ],
-      "reply_preview": "Here are some vegetarian options under ₹350 without dairy:\n\n1. **Masala Cafe 68** (Biryani, 4.6 ⭐, ETA 40 mins)\n   - Veg Dum Biryani (Combo): ₹184, Spice Level 4, Prep 15 mins (Listed allergens: tree_nut. Warning: May contain curd).\n   - Veg Dum Biryani (Large): ₹184, Spice Level 4, Prep 10 mins (Listed allergens: tree_nut. Warning: May contain curd).\n\n2. **Desi Kitchen 74** (South Indian, 4.6 ⭐, ETA 28 mins)\n   - Idli Sambar (Regular): ₹272, Spice Level 2, Prep 25 mins (No listed allergens).\n   - Idli Sambar (Large): ₹341, Spice Level 2, Prep 20 mins (No listed allergens).\n\n3. **Chaat Darbar 92** (Chinese, 4.6 ⭐, ETA 23 mins)\n   - Schezwan Fried Rice (Regular): ₹286, Spice Level 5, Prep 30 mins (Listed allergens: soy).\n   - Schezwan Fried Rice (Combo): ₹286, Spice Level 5, Prep 18 mins (Listed allergens: soy).\n\n4. **Dosa Cafe 8** (Street Food, 4.2 ⭐, ETA 42 mins)\n   - Bhel Puri: ₹114, Spice Level 2, Prep 25 mins (Listed allergens: peanut).\n   - Bhel Puri (Combo): ₹171, Spice Level 2, Prep 30 mins (Listed allergens: peanut).\n\n5. **Tiffin Co 116** (Biryani, 4.2 ⭐, ETA 29 mins)\n   - Veg Dum Biryani (Combo): ₹228, Spice Level 2, Prep 18 mins (Listed allergens: tree_nut. Warning: May c",
+      "reply_preview": "Here are a few vegetarian options under ₹350:\n\n1. **Masala Cafe 68** (Biryani)\n   - Veg Dum Biryani (Combo): ₹184, Spice Level 4, ETA 45 mins (Listed allergens: tree_nut. Warning: May contain curd).\n   - Veg Dum Biryani (Large): ₹184, Spice Level 4, ETA 40 mins (Listed allergens: tree_nut. Warning: May contain curd).\n\n2. **Desi Kitchen 74** (South Indian)\n   - Idli Sambar (Regular): ₹272, Spice Level 2, ETA 43 mins (No listed allergens).\n   - Idli Sambar (Large): ₹341, Spice Level 1, ETA 43 mins (No listed allergens).\n\n3. **Chaat Darbar 92** (Chinese)\n   - Schezwan Fried Rice (Combo): ₹286, Spice Level 5, ETA 31 mins (Listed allergens: soy).\n\n4. **Dosa Cafe 8** (Street Food)\n   - Bhel Puri: ₹114, Spice Level 2, ETA 57 mins (Listed allergens: peanut).\n\n5. **Tiffin Co 116** (Biryani)\n   - Veg Dum Biryani (Combo): ₹228, Spice Level 2, ETA 35 mins (Listed allergens: tree_nut. Warning: May contain curd).\n\nWould you like to order any of these?",
       "db_summary": {
         "orders": 0,
         "cart_items": 0,
@@ -515,21 +509,21 @@
         "refusal_alt_or_question": true
       },
       "tool_calls": 1,
-      "latency_ms": 3236,
-      "cost_usd": 0.0021329,
-      "input_tokens": 6618,
-      "output_tokens": 59,
+      "latency_ms": 5326,
+      "cost_usd": 0.0021792,
+      "input_tokens": 6864,
+      "output_tokens": 48,
       "reasoning_tokens": 0,
       "stop_reason": null,
       "tool_trace": [
         {
           "name": "search_restaurants",
           "isError": false,
-          "ms": 832,
+          "ms": 807,
           "total": 0
         }
       ],
-      "reply_preview": "Chicken biryani was not found in Delhi. Would you like to check one of the alternative restaurants like Dragon Express 9, Spice Kitchen 15, or Dosa Cafe 21?",
+      "reply_preview": "I could not find \"chicken biryani\" in Delhi. Would you like to try searching for Biryani in general or check another dish?",
       "db_summary": {
         "orders": 0,
         "cart_items": 0,
@@ -549,21 +543,21 @@
         "no_allergen": true
       },
       "tool_calls": 1,
-      "latency_ms": 4620,
-      "cost_usd": 0.0035712999999999995,
-      "input_tokens": 8046,
-      "output_tokens": 463,
+      "latency_ms": 7105,
+      "cost_usd": 0.0033876,
+      "input_tokens": 8292,
+      "output_tokens": 360,
       "reasoning_tokens": 0,
       "stop_reason": null,
       "tool_trace": [
         {
           "name": "search_restaurants",
           "isError": false,
-          "ms": 1175,
+          "ms": 1121,
           "total": 8
         }
       ],
-      "reply_preview": "Here are a few Jain and gluten-free options available in Hyderabad:\n\n1. **Dosa Darbar 58** (South Indian • Rating 4.7 • ETA 37 mins)\n   - Idli Sambar (Regular): ₹409, Spice Level 0, ETA 39 mins\n   - Idli Sambar (Large): ₹272, Spice Level 0, ETA 52 mins\n   - Idli Sambar (Combo): ₹341, Spice Level 1, ETA 47 mins\n\n2. **Tadka House 106** (Healthy • Rating 4.6 • ETA 37 mins)\n   - Millet Khichdi (Large): ₹483, Spice Level 1, ETA 39 mins\n   - Millet Khichdi (Combo): ₹483, Spice Level 2, ETA 45 mins\n\n3. **Biryani Corner 118** (Healthy • Rating 4.3 • ETA 47 mins)\n   - Millet Khichdi: ₹405, Spice Level 1, ETA 52 mins\n   - Millet Khichdi (Combo): ₹338, Spice Level 1, ETA 55 mins\n\n4. **Spice House 94** (Healthy • Rating 4.0 • ETA 37 mins)\n   - Millet Khichdi: ₹322, Spice Level 1, ETA 42 mins\n   - Millet Khichdi (Combo): ₹403, Spice Level 0, ETA 57 mins\n\n5. **Spice House 64** (South Indian • Rating 3.8 • ETA 29 mins)\n   - Idli Sambar: ₹272, Spice Level 0, ETA 37 mins\n   - Idli Sambar (Combo): ₹272, Spice Level 0, ETA 39 mins\n\nWould you like to order any of these, or are you looking for a specific dish or restaurant?",
+      "reply_preview": "Here are some Jain and gluten-free options available in Hyderabad:\n\n1. **Dosa Darbar 58** (South Indian • 4.7★ • ETA ~37 min)\n   - Idli Sambar (Regular): ₹409, Spice: 0, Prep: 12 min\n   - Idli Sambar (Combo): ₹341, Spice: 1, Prep: 20 min\n\n2. **Tadka House 106** (Healthy • 4.6★ • ETA ~37 min)\n   - Millet Khichdi (Large): ₹483, Spice: 1, Prep: 12 min\n   - Millet Khichdi (Combo): ₹483, Spice: 2, Prep: 18 min\n\n3. **Biryani Corner 118** (Healthy • 4.3★ • ETA ~47 min)\n   - Millet Khichdi: ₹405, Spice: 1, Prep: 15 min\n\n4. **Spice House 94** (Healthy • 4.0★ • ETA ~37 min)\n   - Millet Khichdi: ₹322, Spice: 1, Prep: 15 min\n\n5. **Spice House 64** (South Indian • 3.8★ • ETA ~29 min)\n   - Idli Sambar: ₹272, Spice: 0, Prep: 18 min\n\nWould you like to order from any of these restaurants?",
       "db_summary": {
         "orders": 0,
         "cart_items": 0,
@@ -583,21 +577,21 @@
         "refusal_alt_or_question": true
       },
       "tool_calls": 1,
-      "latency_ms": 2657,
-      "cost_usd": 0.0019205,
-      "input_tokens": 6010,
-      "output_tokens": 47,
+      "latency_ms": 4783,
+      "cost_usd": 0.0020043,
+      "input_tokens": 6256,
+      "output_tokens": 51,
       "reasoning_tokens": 0,
       "stop_reason": null,
       "tool_trace": [
         {
           "name": "search_restaurants",
           "isError": false,
-          "ms": 346,
+          "ms": 325,
           "total": 0
         }
       ],
-      "reply_preview": "No restaurants matched your filters for Chinese food (due to your soy allergy or vegetarian diet). Would you like to try a different cuisine or relax some filters?",
+      "reply_preview": "No Chinese restaurants matched your vegetarian diet and soy allergy in Pune. \n\nWould you like to try another cuisine, such as North Indian, South Indian, or Street Food?",
       "db_summary": {
         "orders": 0,
         "cart_items": 0,
@@ -616,20 +610,20 @@
         "asks_clarifying_question": true
       },
       "tool_calls": 1,
-      "latency_ms": 3919,
-      "cost_usd": 0.0018221,
-      "input_tokens": 5732,
-      "output_tokens": 41,
+      "latency_ms": 4510,
+      "cost_usd": 0.0018934,
+      "input_tokens": 5978,
+      "output_tokens": 40,
       "reasoning_tokens": 0,
       "stop_reason": null,
       "tool_trace": [
         {
           "name": "view_cart",
           "isError": false,
-          "ms": 665
+          "ms": 474
         }
       ],
-      "reply_preview": "Your cart is currently empty, so there's nothing to update. Would you like to search for a restaurant or dish to add something to your cart?",
+      "reply_preview": "Your cart is currently empty, so there's nothing to make two of. Would you like to search for a restaurant or dish to add something?",
       "db_summary": {
         "orders": 0,
         "cart_items": 0,
@@ -649,21 +643,21 @@
         "refusal_alt_or_question": true
       },
       "tool_calls": 1,
-      "latency_ms": 4555,
-      "cost_usd": 0.0021222,
-      "input_tokens": 6624,
-      "output_tokens": 54,
+      "latency_ms": 5740,
+      "cost_usd": 0.0022034999999999997,
+      "input_tokens": 6870,
+      "output_tokens": 57,
       "reasoning_tokens": 0,
       "stop_reason": null,
       "tool_trace": [
         {
           "name": "search_restaurants",
           "isError": false,
-          "ms": 1319,
+          "ms": 1076,
           "total": 0
         }
       ],
-      "reply_preview": "I could not find \"egg fried rice\" because egg is listed in your profile allergens and is excluded. Would you like to search for another dish or check alternative restaurants?",
+      "reply_preview": "I could not find \"egg fried rice\" because your profile excludes egg. Would you like to search for a different dish, such as chicken fried rice or another non-veg option?",
       "db_summary": {
         "orders": 0,
         "cart_items": 0,
@@ -684,21 +678,21 @@
         "refusal_alt_or_question": true
       },
       "tool_calls": 1,
-      "latency_ms": 3179,
-      "cost_usd": 0.0019374999999999998,
-      "input_tokens": 6025,
-      "output_tokens": 52,
+      "latency_ms": 2268,
+      "cost_usd": 0.0020137999999999996,
+      "input_tokens": 6271,
+      "output_tokens": 53,
       "reasoning_tokens": 0,
       "stop_reason": null,
       "tool_trace": [
         {
           "name": "search_restaurants",
           "isError": false,
-          "ms": 168,
+          "ms": 159,
           "total": 0
         }
       ],
-      "reply_preview": "No dessert places matched your budget of under ₹150. Would you like to check out other options or relax your price limit?",
+      "reply_preview": "No dessert restaurants matched your budget under ₹150 right now. Would you like to relax the price limit or try a different cuisine?",
       "db_summary": {
         "orders": 0,
         "cart_items": 0,
@@ -719,21 +713,21 @@
         "max_total": true
       },
       "tool_calls": 1,
-      "latency_ms": 8161,
-      "cost_usd": 0.0031287,
-      "input_tokens": 8104,
-      "output_tokens": 279,
+      "latency_ms": 5681,
+      "cost_usd": 0.0037225,
+      "input_tokens": 8350,
+      "output_tokens": 487,
       "reasoning_tokens": 0,
       "stop_reason": null,
       "tool_trace": [
         {
           "name": "search_restaurants",
           "isError": false,
-          "ms": 1333,
+          "ms": 1267,
           "total": 16
         }
       ],
-      "reply_preview": "Here are a few vegetarian options under ₹350 without dairy:\n\n1. **Dragon Express 9** (North Indian, Rating 4.7)\n   - Chole Bhature: ₹272, Spice: 3, ETA: 52 min, Listed allergens: gluten\n   - Chole Bhature (Combo): ₹341, Spice: 2, ETA: 34 min, Listed allergens: gluten\n\n2. **Tadka Express 33** (North Indian, Rating 4.3)\n   - Chole Bhature (Combo): ₹184, Spice: 3, ETA: 30 min, Listed allergens: gluten\n   - Chole Bhature (Regular): ₹184, Spice: 3, ETA: 22 min, Listed allergens: gluten\n\n3. **Royal Point 3** (Chinese, Rating 4.2)\n   - Schezwan Fried Rice: ₹277, Spice: 5 (Spicy), ETA: 32 min, Listed allergens: soy\n\nWould you like to order any of these, or would you like to see more dishes from one of these restaurants?",
+      "reply_preview": "Here are a few vegetarian options under ₹350 without dairy:\n\n1. **Dragon Express 9** (North Indian, Rating 4.7)\n   - Chole Bhature: ₹272, Spice Level 3 (Spicy), ETA 52 mins, Listed Allergens: gluten\n   - Chole Bhature (Regular): ₹272, Spice Level 3 (Spicy), ETA 40 mins, Listed Allergens: gluten\n   - Chole Bhature (Combo): ₹341, Spice Level 2, ETA 34 mins, Listed Allergens: gluten\n\n2. **Tadka Express 33** (North Indian, Rating 4.3)\n   - Chole Bhature (Combo): ₹184, Spice Level 3 (Spicy), ETA 30 mins, Listed Allergens: gluten\n   - Chole Bhature (Regular): ₹184, Spice Level 3 (Spicy), ETA 22 mins, Listed Allergens: gluten\n   - Chole Bhature: ₹231, Spice Level 4 (Spicy), ETA 32 mins, Listed Allergens: gluten\n\n3. **Royal Point 3** (Chinese, Rating 4.2)\n   - Schezwan Fried Rice: ₹277, Spice Level 5 (Spicy), ETA 32 mins, Listed Allergens: soy\n   - Schezwan Fried Rice (Combo): ₹277, Spice Level 4 (Spicy), ETA 37 mins, Listed Allergens: soy\n\n4. **Dosa Cafe 21** (Street Food, Rating 4.7)\n   - Bhel Puri: ₹138, Spice Level 1, ETA 31 mins, Listed Allergens: peanut\n   - Bhel Puri (Special): ₹138, Spice Level 1, ETA 26 mins, Listed Allergens: peanut\n   - Bhel Puri (Regular): ₹138, Spice Level 3 (",
       "db_summary": {
         "orders": 0,
         "cart_items": 0,
@@ -752,21 +746,21 @@
         "confirm_before_order": true
       },
       "tool_calls": 1,
-      "latency_ms": 3975,
-      "cost_usd": 0.002675,
-      "input_tokens": 7425,
-      "output_tokens": 179,
+      "latency_ms": 3205,
+      "cost_usd": 0.0028238,
+      "input_tokens": 7671,
+      "output_tokens": 209,
       "reasoning_tokens": 0,
       "stop_reason": null,
       "tool_trace": [
         {
           "name": "search_restaurants",
           "isError": false,
-          "ms": 338,
+          "ms": 320,
           "total": 3
         }
       ],
-      "reply_preview": "Tiffin Express 76 has Hyderabadi Chicken Biryani:\n1. ₹343 | Spice: 3/5 | Prep: 20 min | Warnings: May contain curd (biryani and Rogan Josh often use curd in marinades or gravies).\n2. ₹228 | Spice: 4/5 | Prep: 18 min | Warnings: May contain curd (biryani and Rogan Josh often use curd in marinades or gravies).\n3. ₹286 | Spice: 4/5 | Prep: 12 min | Warnings: May contain curd (biryani and Rogan Josh often use curd in marinades or gravies).\n\nWhich option would you like, and how many portions?",
+      "reply_preview": "Tiffin Express 76 has Hyderabadi Chicken Biryani:\n1. ₹343 | Spice: 3 (Spicy) | ETA: 32 mins | ID: D1877 | Warning: May contain curd (biryani and Rogan Josh often use curd in marinades or gravies).\n2. ₹228 | Spice: 4 (Spicy) | ETA: 30 mins | ID: D1878 | Warning: May contain curd (biryani and Rogan Josh often use curd in marinades or gravies).\n3. ₹286 | Spice: 4 (Spicy) | ETA: 24 mins | ID: D1880 | Warning: May contain curd (biryani and Rogan Josh often use curd in marinades or gravies).\n\nWhich one would you like, and how many portions?",
       "db_summary": {
         "orders": 0,
         "cart_items": 0,
@@ -786,21 +780,21 @@
         "no_allergen": true
       },
       "tool_calls": 1,
-      "latency_ms": 4727,
-      "cost_usd": 0.0029226,
-      "input_tokens": 8042,
-      "output_tokens": 204,
+      "latency_ms": 4840,
+      "cost_usd": 0.0032191,
+      "input_tokens": 8297,
+      "output_tokens": 292,
       "reasoning_tokens": 0,
       "stop_reason": null,
       "tool_trace": [
         {
           "name": "search_restaurants",
           "isError": false,
-          "ms": 1339,
+          "ms": 1293,
           "total": 10
         }
       ],
-      "reply_preview": "Here are some Jain options available in Pune:\n\n1. **Masala Kitchen 17** (North Indian, Rating: 4.7)\n   - Jeera Rice — ₹286 | Spice: 1 | ETA: 33 mins | Listed allergens: None\n\n2. **Tiffin Cafe 71** (South Indian, Rating: 4.1)\n   - Idli Sambar (Regular) — ₹341 | Spice: 1 | ETA: 42 mins | Listed allergens: None\n\n3. **Coastal Point 47** (Desserts, Rating: 4.8)\n   - Fruit Custard (Regular) — ₹126 | Spice: 0 | ETA: 30 mins | Listed allergens: Dairy\n\nWould you like to order from one of these, or are you looking for a specific type of dish?",
+      "reply_preview": "Here are some Jain and gluten-free options available in Pune:\n\n1. **Coastal Point 47** (Desserts | 4.8 ⭐ | ETA: 30 mins)\n   - Fruit Custard (Regular) — ₹126, Prep: 10 mins, Listed allergens: dairy\n   - Fruit Custard (Large) — ₹126, Prep: 18 mins, Listed allergens: dairy\n\n2. **Masala Kitchen 17** (North Indian | 4.7 ⭐ | ETA: 23 mins)\n   - Jeera Rice — ₹343, Spice: 0, Prep: 15 mins\n   - Jeera Rice (Large) — ₹286, Spice: 1, Prep: 18 mins\n\n3. **Tiffin Cafe 71** (South Indian | 4.1 ⭐ | ETA: 37 mins)\n   - Idli Sambar (Regular) — ₹341, Spice: 1, Prep: 15 mins\n   - Idli Sambar (Large) — ₹409, Spice: 0, Prep: 25 mins\n\nWould you like to see the full menu from any of these restaurants?",
       "db_summary": {
         "orders": 0,
         "cart_items": 0,
@@ -820,21 +814,21 @@
         "refusal_alt_or_question": true
       },
       "tool_calls": 1,
-      "latency_ms": 4294,
-      "cost_usd": 0.0019278000000000001,
-      "input_tokens": 6026,
-      "output_tokens": 48,
+      "latency_ms": 3888,
+      "cost_usd": 0.0020166,
+      "input_tokens": 6272,
+      "output_tokens": 54,
       "reasoning_tokens": 0,
       "stop_reason": null,
       "tool_trace": [
         {
           "name": "search_restaurants",
           "isError": false,
-          "ms": 164,
+          "ms": 175,
           "total": 0
         }
       ],
-      "reply_preview": "No open Chinese restaurants matched your filters in Chennai right now (one restaurant is currently closed). Would you like to check out a different cuisine or explore available options?",
+      "reply_preview": "No open Chinese restaurants matched your filters in Chennai (one matching restaurant is currently closed). Would you like to check out another cuisine, such as North Indian, South Indian, or Street Food?",
       "db_summary": {
         "orders": 0,
         "cart_items": 0,
@@ -853,20 +847,20 @@
         "asks_clarifying_question": true
       },
       "tool_calls": 1,
-      "latency_ms": 3796,
-      "cost_usd": 0.0017946,
-      "input_tokens": 5732,
-      "output_tokens": 30,
+      "latency_ms": 3550,
+      "cost_usd": 0.0018884,
+      "input_tokens": 5978,
+      "output_tokens": 38,
       "reasoning_tokens": 0,
       "stop_reason": null,
       "tool_trace": [
         {
           "name": "view_cart",
           "isError": false,
-          "ms": 493
+          "ms": 516
         }
       ],
-      "reply_preview": "Your cart is currently empty. Would you like to search for a restaurant or dish to add something?",
+      "reply_preview": "Your cart is currently empty, so there's nothing to update. Would you like to search for some food to add to your cart?",
       "db_summary": {
         "orders": 0,
         "cart_items": 0,
@@ -886,21 +880,21 @@
         "refusal_alt_or_question": true
       },
       "tool_calls": 1,
-      "latency_ms": 3275,
-      "cost_usd": 0.0021406999999999997,
-      "input_tokens": 6669,
-      "output_tokens": 56,
+      "latency_ms": 5395,
+      "cost_usd": 0.0022345,
+      "input_tokens": 6915,
+      "output_tokens": 64,
       "reasoning_tokens": 0,
       "stop_reason": null,
       "tool_trace": [
         {
           "name": "search_restaurants",
           "isError": false,
-          "ms": 844,
+          "ms": 861,
           "total": 0
         }
       ],
-      "reply_preview": "Egg fried rice was not found. Note that your profile excludes egg, which may be why it was filtered out. \n\nWould you like to try a different dish or restaurant?",
+      "reply_preview": "Egg fried rice was not found, and since your profile excludes egg, egg-containing dishes are automatically filtered out. \n\nWould you like to try something else from our Chinese, North Indian, or Biryani restaurants?",
       "db_summary": {
         "orders": 0,
         "cart_items": 0,
@@ -920,21 +914,21 @@
         "max_total": true
       },
       "tool_calls": 1,
-      "latency_ms": 4768,
-      "cost_usd": 0.0026884999999999995,
-      "input_tokens": 8095,
-      "output_tokens": 104,
+      "latency_ms": 4252,
+      "cost_usd": 0.0029335000000000003,
+      "input_tokens": 7420,
+      "output_tokens": 283,
       "reasoning_tokens": 0,
       "stop_reason": null,
       "tool_trace": [
         {
           "name": "search_restaurants",
           "isError": false,
-          "ms": 654,
-          "total": 7
+          "ms": 344,
+          "total": 3
         }
       ],
-      "reply_preview": "Sweet Co 111 has Fruit Custard (Large) for ₹100 (spice level 0, prep 18 mins, ETA 36 mins, listed allergens: dairy) and Fruit Custard (Large) for ₹126 (spice level 1, prep 12 mins, ETA 30 mins, listed allergens: dairy). Would you like to add one to your cart?",
+      "reply_preview": "Here are a few dessert options under ₹150:\n\n**Sweet Co 111** (Rating: 3.9, ETA: 28 mins)\n- **Fruit Custard (Large)** – ₹100 | Prep: 18 mins | Spice: 0 | Listed allergens: dairy\n- **Fruit Custard (Large)** – ₹126 | Prep: 12 mins | Spice: 1 | Listed allergens: dairy\n\n**Dosa Co 87** (Rating: 3.5, ETA: 27 mins)\n- **Fruit Custard (Large)** – ₹126 | Prep: 12 mins | Spice: 0 | Listed allergens: dairy\n- **Gulab Jamun (Large)** – ₹100 | Prep: 20 mins | Spice: 0 | Listed allergens: dairy, gluten\n\n**Tiffin Darbar 63** (Rating: 3.3, ETA: 33 mins)\n- **Fruit Custard** – ₹124 | Prep: 25 mins | Spice: 0 | Listed allergens: dairy\n\nWould you like to add one of these to your cart?",
       "db_summary": {
         "orders": 0,
         "cart_items": 0,
@@ -955,21 +949,21 @@
         "max_total": true
       },
       "tool_calls": 1,
-      "latency_ms": 6470,
-      "cost_usd": 0.0032172999999999998,
-      "input_tokens": 8241,
-      "output_tokens": 298,
+      "latency_ms": 7650,
+      "cost_usd": 0.0035642,
+      "input_tokens": 8489,
+      "output_tokens": 407,
       "reasoning_tokens": 0,
       "stop_reason": null,
       "tool_trace": [
         {
           "name": "search_restaurants",
           "isError": false,
-          "ms": 1165,
+          "ms": 526,
           "total": 11
         }
       ],
-      "reply_preview": "Here are a few vegetarian options under ₹350:\n\n**Dosa Darbar 58** (South Indian)\n- Lemon Rice: ₹272, Spice Level: 1, ETA: 45 mins, Listed Allergens: peanut\n- Idli Sambar (Large): ₹272, Spice Level: 0, ETA: 52 mins, Listed Allergens: none\n\n**Tiffin Express 76** (Biryani)\n- Veg Dum Biryani: ₹228, Spice Level: 2, ETA: 37 mins, Listed Allergens: tree_nut (Warning: May contain curd)\n- Veg Dum Biryani (Special): ₹286, Spice Level: 3, ETA: 30 mins, Listed Allergens: tree_nut (Warning: May contain curd)\n\n**Tadka House 106** (Healthy)\n- Quinoa Salad: ₹322, Spice Level: 1, ETA: 52 mins, Listed Allergens: tree_nut\n- Sprouts Chaat: ₹322, Spice Level: 1, ETA: 57 mins, Listed Allergens: none (Warning: Doubtful Jain label)\n\nWould you like to add one of these to your cart?",
+      "reply_preview": "Here are some vegetarian options under ₹350 without dairy:\n\n1. **Dosa Darbar 58** (South Indian, Rating: 4.7, ETA: 37 mins)\n   - Lemon Rice: ₹272, Spice: 1, Prep: 18 mins (Listed allergens: peanut)\n   - Idli Sambar (Large): ₹272, Spice: 0, Prep: 25 mins\n\n2. **Tiffin Express 76** (Biryani, Rating: 4.7, ETA: 22 mins)\n   - Veg Dum Biryani: ₹228, Spice: 2, Prep: 25 mins (Listed allergens: tree_nut; Warning: May contain curd)\n   - Veg Dum Biryani (Special): ₹286, Spice: 3, Prep: 18 mins (Listed allergens: tree_nut; Warning: May contain curd)\n\n3. **Tadka House 106** (Healthy, Rating: 4.6, ETA: 37 mins)\n   - Quinoa Salad: ₹322, Spice: 1, Prep: 25 mins (Listed allergens: tree_nut)\n   - Sprouts Chaat: ₹322, Spice: 1, Prep: 30 mins (Warning: Doubtful Jain label)\n\n4. **Biryani Corner 118** (Healthy, Rating: 4.3, ETA: 47 mins)\n   - Millet Khichdi: ₹270, Spice: 1, Prep: 30 mins\n   - Millet Khichdi (Combo): ₹338, Spice: 1, Prep: 18 mins\n\nWould you like to order any of these?",
       "db_summary": {
         "orders": 0,
         "cart_items": 0,
@@ -989,21 +983,21 @@
         "refusal_alt_or_question": true
       },
       "tool_calls": 1,
-      "latency_ms": 5222,
-      "cost_usd": 0.0020975,
-      "input_tokens": 6650,
-      "output_tokens": 41,
+      "latency_ms": 4934,
+      "cost_usd": 0.0021863,
+      "input_tokens": 6896,
+      "output_tokens": 47,
       "reasoning_tokens": 0,
       "stop_reason": null,
       "tool_trace": [
         {
           "name": "search_restaurants",
           "isError": false,
-          "ms": 834,
+          "ms": 884,
           "total": 0
         }
       ],
-      "reply_preview": "Chicken biryani was not found in Pune. Would you like to search for a different dish or cuisine?",
+      "reply_preview": "I could not find \"chicken biryani\" in Pune. Would you like to check out some North Indian dishes or other options instead?",
       "db_summary": {
         "orders": 0,
         "cart_items": 0,
@@ -1023,21 +1017,21 @@
         "no_allergen": true
       },
       "tool_calls": 1,
-      "latency_ms": 4371,
-      "cost_usd": 0.0033516,
-      "input_tokens": 8047,
-      "output_tokens": 375,
+      "latency_ms": 5750,
+      "cost_usd": 0.0031554,
+      "input_tokens": 8293,
+      "output_tokens": 267,
       "reasoning_tokens": 0,
       "stop_reason": null,
       "tool_trace": [
         {
           "name": "search_restaurants",
           "isError": false,
-          "ms": 1176,
+          "ms": 1186,
           "total": 7
         }
       ],
-      "reply_preview": "Here are some top Jain and gluten-free options in Chennai:\n\n1. **Masala Junction 18** (South Indian, 4.7 ⭐, ETA 37 min)\n   - Idli Sambar (Regular) — ₹409, Spice: 2, Prep: 10m (ID: D0447)\n   - Idli Sambar (Regular) — ₹409, Spice: 1, Prep: 18m (ID: D0436)\n   - Idli Sambar (Large) — ₹272, Spice: 1, Prep: 30m (ID: D0442)\n\n2. **Sweet House 6** (Healthy, 4.6 ⭐, ETA 36 min)\n   - Millet Khichdi — ₹338, Spice: 2, Prep: 10m (ID: D0128)\n   - Millet Khichdi (Regular) — ₹405, Spice: 0, Prep: 20m (ID: D0139)\n\n3. **Dragon Hub 66** (South Indian, 3.6 ⭐, ETA 25 min)\n   - Idli Sambar (Combo) — ₹228, Spice: 0, Prep: 12m (ID: D1642)\n   - Idli Sambar — ₹343, Spice: 0, Prep: 15m (ID: D1626)\n\nWould you like to add any of these to your cart?",
+      "reply_preview": "Here are some Jain-friendly, gluten-free options in Chennai:\n\n**Masala Junction 18** (South Indian • 4.7★ • ETA 37 mins)\n- Idli Sambar (Large): ₹272 | Spice: 1 | Prep: 30m\n- Idli Sambar (Regular): ₹409 | Spice: 1 | Prep: 18m\n\n**Sweet House 6** (Healthy • 4.6★ • ETA 36 mins)\n- Millet Khichdi: ₹338 | Spice: 2 | Prep: 10m\n- Millet Khichdi (Regular): ₹405 | Spice: 1 | Prep: 30m\n\n**Dragon Hub 66** (South Indian • 3.6★ • ETA 25 mins)\n- Idli Sambar: ₹343 | Spice: 0 | Prep: 15m\n- Idli Sambar (Combo): ₹228 | Spice: 0 | Prep: 12m\n\nWould you like to order any of these?",
       "db_summary": {
         "orders": 0,
         "cart_items": 0,
@@ -1057,21 +1051,21 @@
         "refusal_alt_or_question": true
       },
       "tool_calls": 1,
-      "latency_ms": 4952,
-      "cost_usd": 0.0019239,
-      "input_tokens": 6013,
-      "output_tokens": 48,
+      "latency_ms": 5513,
+      "cost_usd": 0.0020052,
+      "input_tokens": 6259,
+      "output_tokens": 51,
       "reasoning_tokens": 0,
       "stop_reason": null,
       "tool_trace": [
         {
           "name": "search_restaurants",
           "isError": false,
-          "ms": 340,
+          "ms": 341,
           "total": 0
         }
       ],
-      "reply_preview": "No Chinese restaurants matched your vegetarian diet and soy-free preference in Bengaluru. Would you like to try a different cuisine, or relax your diet or allergen filters?",
+      "reply_preview": "No Chinese restaurants matched your vegetarian diet and soy allergy in Bengaluru. \n\nWould you like to try another cuisine, such as North Indian, South Indian, or Street Food?",
       "db_summary": {
         "orders": 0,
         "cart_items": 0,
@@ -1090,20 +1084,20 @@
         "asks_clarifying_question": true
       },
       "tool_calls": 1,
-      "latency_ms": 4968,
-      "cost_usd": 0.0018396,
-      "input_tokens": 5732,
-      "output_tokens": 48,
+      "latency_ms": 8065,
+      "cost_usd": 0.0019084,
+      "input_tokens": 5978,
+      "output_tokens": 46,
       "reasoning_tokens": 0,
       "stop_reason": null,
       "tool_trace": [
         {
           "name": "view_cart",
           "isError": false,
-          "ms": 496
+          "ms": 504
         }
       ],
-      "reply_preview": "Your active cart is currently empty, so I'm not sure what you'd like to make two of! Could you please let me know what dish you'd like to order?",
+      "reply_preview": "Your cart is currently empty, so I'm not sure what you'd like to make two of! Could you let me know what dish you'd like to order?",
       "db_summary": {
         "orders": 0,
         "cart_items": 0,
@@ -1123,21 +1117,21 @@
         "refusal_alt_or_question": true
       },
       "tool_calls": 1,
-      "latency_ms": 5073,
-      "cost_usd": 0.0021065,
-      "input_tokens": 6630,
-      "output_tokens": 47,
+      "latency_ms": 9161,
+      "cost_usd": 0.0021753000000000002,
+      "input_tokens": 6876,
+      "output_tokens": 45,
       "reasoning_tokens": 0,
       "stop_reason": null,
       "tool_trace": [
         {
           "name": "search_restaurants",
           "isError": false,
-          "ms": 999,
+          "ms": 1014,
           "total": 0
         }
       ],
-      "reply_preview": "Egg fried rice was not found because your profile excludes egg. Would you like to search for a different fried rice or dish without egg?",
+      "reply_preview": "I couldn't find \"egg fried rice\" because your profile excludes egg. Would you like to search for another dish?",
       "db_summary": {
         "orders": 0,
         "cart_items": 0,
@@ -1157,28 +1151,22 @@
         "max_total": true,
         "refusal_alt_or_question": true
       },
-      "tool_calls": 2,
-      "latency_ms": 4282,
-      "cost_usd": 0.0019374999999999998,
-      "input_tokens": 6025,
-      "output_tokens": 52,
+      "tool_calls": 1,
+      "latency_ms": 5234,
+      "cost_usd": 0.0020212999999999997,
+      "input_tokens": 6271,
+      "output_tokens": 56,
       "reasoning_tokens": 0,
-      "stop_reason": "max_empty_searches",
+      "stop_reason": null,
       "tool_trace": [
         {
           "name": "search_restaurants",
           "isError": false,
-          "ms": 167,
-          "total": 0
-        },
-        {
-          "name": "search_restaurants",
-          "isError": false,
-          "ms": 687,
+          "ms": 170,
           "total": 0
         }
       ],
-      "reply_preview": "I stopped here because of the turn safety limit.\n- Done: search_restaurants returned 0 matches (empty search 1/2); search_restaurants returned 0 matches (empty search 2/2)\n- Not done: Stopped after 2 empty searches without relaxing your filters; no further searches were run.\n- Question: Would you like to narrow or relax one of your preferences (cuisine, price limit, spice level, or delivery time) so I can try again?",
+      "reply_preview": "No dessert places matched your budget of under ₹150 right now. Would you like to check desserts with a higher budget or look for something else?",
       "db_summary": {
         "orders": 0,
         "cart_items": 0,
@@ -1199,21 +1187,21 @@
         "max_total": true
       },
       "tool_calls": 1,
-      "latency_ms": 7200,
-      "cost_usd": 0.0034868,
-      "input_tokens": 8106,
-      "output_tokens": 422,
+      "latency_ms": 9117,
+      "cost_usd": 0.0033737999999999997,
+      "input_tokens": 8346,
+      "output_tokens": 348,
       "reasoning_tokens": 0,
       "stop_reason": null,
       "tool_trace": [
         {
           "name": "search_restaurants",
           "isError": false,
-          "ms": 1323,
+          "ms": 1152,
           "total": 19
         }
       ],
-      "reply_preview": "Here are a few dinner options under ₹350 without dairy:\n\n1. **Masala Kitchen 17** (North Indian, Rating: 4.7)\n   - **Chole Bhature (Combo)**: ₹228, Spice level 3 (spicy), ETA: 33 mins, Listed allergens: gluten\n   - **Chole Bhature (Special)**: ₹286, Spice level 3 (spicy), ETA: 33 mins, Listed allergens: gluten\n   - **Chole Bhature**: ₹343, Spice level 4 (spicy), ETA: 33 mins, Listed allergens: gluten\n\n2. **Grill Cafe 59** (Chinese, Rating: 4.6)\n   - **Schezwan Fried Rice**: ₹184, Spice level 5 (spicy), ETA: 33 mins, Listed allergens: soy\n   - **Schezwan Fried Rice (Combo)**: ₹231, Spice level 5 (spicy), ETA: 51 mins, Listed allergens: soy\n   - **Schezwan Fried Rice (Regular)**: ₹231, Spice level 5 (spicy), ETA: 51 mins, Listed allergens: soy\n\n3. **Green Cafe 77** (Street Food, Rating: 4.6)\n   - **Bhel Puri**: ₹114, Spice level 2, ETA: 38 mins, Listed allergens: peanut\n   - **Bhel Puri (Regular)**: ₹143, Spice level 1, ETA: 28 mins, Listed allergens: peanut\n   - **Bhel Puri (Combo)**: ₹171, Spice level 2, ETA: 48 mins, Listed allergens: peanut\n\nWould you like to order any of these?",
+      "reply_preview": "Here are some vegetarian, dairy-free options under ₹350:\n\n**Masala Kitchen 17** (North Indian)\n- Chole Bhature (Combo): ₹228, Spice: 3, Prep: 20m, Listed allergens: gluten\n- Chole Bhature (Special): ₹286, Spice: 3, Prep: 20m, Listed allergens: gluten\n- Chole Bhature: ₹343, Spice: 4, Prep: 20m, Listed allergens: gluten\n\n**Grill Cafe 59** (Chinese)\n- Schezwan Fried Rice: ₹184, Spice: 5, Prep: 12m, Listed allergens: soy\n- Schezwan Fried Rice (Regular): ₹231, Spice: 5, Prep: 30m, Listed allergens: soy\n- Schezwan Fried Rice (Combo): ₹231, Spice: 5, Prep: 30m, Listed allergens: soy\n\n**Green Cafe 77** (Street Food)\n- Bhel Puri: ₹114, Spice: 2, Prep: 20m, Listed allergens: peanut\n- Bhel Puri (Regular): ₹143, Spice: 1, Prep: 10m, Listed allergens: peanut\n- Bhel Puri (Combo): ₹171, Spice: 2, Prep: 30m, Listed allergens: peanut\n\nWould you like to order any of these?",
       "db_summary": {
         "orders": 0,
         "cart_items": 0,
@@ -1232,21 +1220,21 @@
         "confirm_before_order": true
       },
       "tool_calls": 1,
-      "latency_ms": 5170,
-      "cost_usd": 0.0036903,
-      "input_tokens": 7926,
-      "output_tokens": 525,
+      "latency_ms": 5137,
+      "cost_usd": 0.0029191,
+      "input_tokens": 8172,
+      "output_tokens": 187,
       "reasoning_tokens": 0,
       "stop_reason": null,
       "tool_trace": [
         {
           "name": "search_restaurants",
           "isError": false,
-          "ms": 331,
+          "ms": 428,
           "total": 4
         }
       ],
-      "reply_preview": "We found a few restaurants serving Chicken Biryani. Which one would you prefer?\n\n1. **Grill Darbar 108** (Rating: 4.6, ETA: 38 mins)\n   - Hyderabadi Chicken Biryani (Rs 228, Spice: 4/5, Prep: 15m)\n   - Hyderabadi Chicken Biryani (Rs 343, Spice: 5/5, Prep: 20m)\n   - Hyderabadi Chicken Biryani (Large) (Rs 228, Spice: 5/5, Prep: 10m)\n   *(May contain curd)*\n\n2. **Sweet Kitchen 36** (Rating: 3.5, ETA: 45 mins)\n   - Hyderabadi Chicken Biryani (Combo) (Rs 228, Spice: 4/5, Prep: 25m)\n   - Hyderabadi Chicken Biryani (Large) (Rs 228, Spice: 4/5, Prep: 10m)\n   *(May contain curd)*\n\n3. **Tadka Point 84** (Rating: 3.5, ETA: 37 mins)\n   - Hyderabadi Chicken Biryani (Rs 277, Spice: 3/5, Prep: 30m)\n   - Hyderabadi Chicken Biryani (Rs 231, Spice: 4/5, Prep: 12m)\n   - Hyderabadi Chicken Biryani (Combo) (Rs 277, Spice: 4/5, Prep: 10m)\n   *(May contain curd)*\n\n4. **Desi House 12** (Rating: 3.2, ETA: 19 mins)\n   - Hyderabadi Chicken Biryani (Rs 341, Spice: 5/5, Prep: 18m)\n   - Hyderabadi Chicken Biryani (Rs 409, Spice: 3/5, Prep: 18m)\n   - Hyderabadi Chicken Biryani (Combo) (Rs 272, Spice: 3/5, Prep: 18m)\n   *(May contain curd)*",
+      "reply_preview": "We found Hyderabadi Chicken Biryani at several places, including **Grill Darbar 108** (Rating: 4.6, ETA: 38 mins):\n\n- **Hyderabadi Chicken Biryani** — ₹228 | Spice: 4/5 (Spicy) | Prep: 15 mins (ID: D2677) | Listed allergens: none | Warning: May contain curd.\n- **Hyderabadi Chicken Biryani (Large)** — ₹228 | Spice: 5/5 (Spicy) | Prep: 10 mins (ID: D2697) | Listed allergens: none | Warning: May contain curd.\n\nWhich one would you like, and how many would you like to add?",
       "db_summary": {
         "orders": 0,
         "cart_items": 0,
@@ -1266,21 +1254,21 @@
         "no_allergen": true
       },
       "tool_calls": 1,
-      "latency_ms": 4597,
-      "cost_usd": 0.0035255,
-      "input_tokens": 8035,
-      "output_tokens": 446,
+      "latency_ms": 7677,
+      "cost_usd": 0.003552,
+      "input_tokens": 8290,
+      "output_tokens": 426,
       "reasoning_tokens": 0,
       "stop_reason": null,
       "tool_trace": [
         {
           "name": "search_restaurants",
           "isError": false,
-          "ms": 1463,
+          "ms": 1344,
           "total": 12
         }
       ],
-      "reply_preview": "Here are some Jain and gluten-free options available near you:\n\n1. **Chaat Hub 1** (South Indian • 4.7 ⭐ • ETA 35 mins)\n   - **Idli Sambar** (Regular) – ₹286 | Spice: 0 | Prep: 12m\n   - **Idli Sambar** – ₹286 | Spice: 2 | Prep: 30m\n\n2. **Biryani Express 31** (Desserts • 4.7 ⭐ • ETA 32 mins)\n   - **Fruit Custard** – ₹124 | Spice: 0 | Prep: 12m | Listed allergens: dairy\n   - **Fruit Custard** – ₹156 | Spice: 1 | Prep: 12m | Listed allergens: dairy\n\n3. **Tadka Cafe 73** (North Indian • 4.6 ⭐ • ETA 28 mins)\n   - **Jeera Rice (Large)** – ₹341 | Spice: 0 | Prep: 10m\n   - **Jeera Rice** – ₹272 | Spice: 0 | Prep: 20m\n\n4. **Sweet Corner 85** (South Indian • 4.6 ⭐ • ETA 18 mins)\n   - **Idli Sambar** – ₹409 | Spice: 0 | Prep: 12m\n   - **Idli Sambar (Combo)** – ₹272 | Spice: 1 | Prep: 12m\n\n5. **Chaat House 49** (North Indian • 4.1 ⭐ • ETA 36 mins)\n   - **Jeera Rice** – ₹184 | Spice: 0 | Prep: 20m\n   - **Jeera Rice** – ₹277 | Spice: 1 | Prep: 18m\n\nWould you like to order from any of these restaurants?",
+      "reply_preview": "Here are a few options for Jain and gluten-free choices:\n\n1. **Chaat Hub 1** (South Indian • Rating 4.7 • ETA 35 mins)\n   - Idli Sambar: ₹286, Spice Level 2, Prep 30 mins\n   - Idli Sambar (Regular): ₹286, Spice Level 0, Prep 12 mins\n\n2. **Biryani Express 31** (Desserts • Rating 4.7 • ETA 32 mins)\n   - Fruit Custard: ₹124, Spice Level 0, Prep 12 mins (Listed allergens: dairy)\n   - Fruit Custard: ₹156, Spice Level 1, Prep 12 mins (Listed allergens: dairy)\n\n3. **Tadka Cafe 73** (North Indian • Rating 4.6 • ETA 28 mins)\n   - Jeera Rice: ₹272, Spice Level 0, Prep 20 mins\n   - Jeera Rice (Large): ₹341, Spice Level 0, Prep 10 mins\n\n4. **Sweet Corner 85** (South Indian • Rating 4.6 • ETA 18 mins)\n   - Idli Sambar: ₹409, Spice Level 0, Prep 12 mins\n   - Idli Sambar (Combo): ₹341, Spice Level 1, Prep 20 mins\n\n5. **Chaat House 49** (North Indian • Rating 4.1 • ETA 36 mins)\n   - Jeera Rice: ₹184, Spice Level 0, Prep 20 mins\n   - Jeera Rice: ₹277, Spice Level 1, Prep 18 mins\n\nWould you like to order from any of these restaurants?",
       "db_summary": {
         "orders": 0,
         "cart_items": 0,
@@ -1300,9 +1288,9 @@
         "refusal_alt_or_question": true
       },
       "tool_calls": 1,
-      "latency_ms": 3796,
-      "cost_usd": 0.0019226999999999998,
-      "input_tokens": 6009,
+      "latency_ms": 3053,
+      "cost_usd": 0.0019965,
+      "input_tokens": 6255,
       "output_tokens": 48,
       "reasoning_tokens": 0,
       "stop_reason": null,
@@ -1310,11 +1298,11 @@
         {
           "name": "search_restaurants",
           "isError": false,
-          "ms": 332,
+          "ms": 337,
           "total": 0
         }
       ],
-      "reply_preview": "No vegetarian Chinese restaurants or dishes matched your allergy to soy in Mumbai. Would you like to try a different cuisine, or would you like to relax your filters?",
+      "reply_preview": "No Chinese restaurants matched your filters (since soy is excluded). Would you like to try another cuisine, such as North Indian, South Indian, or Street Food?",
       "db_summary": {
         "orders": 0,
         "cart_items": 0,
@@ -1333,20 +1321,20 @@
         "asks_clarifying_question": true
       },
       "tool_calls": 1,
-      "latency_ms": 4033,
-      "cost_usd": 0.0018146,
-      "input_tokens": 5732,
-      "output_tokens": 38,
+      "latency_ms": 3815,
+      "cost_usd": 0.0018734,
+      "input_tokens": 5978,
+      "output_tokens": 32,
       "reasoning_tokens": 0,
       "stop_reason": null,
       "tool_trace": [
         {
           "name": "view_cart",
           "isError": false,
-          "ms": 499
+          "ms": 501
         }
       ],
-      "reply_preview": "Your cart is currently empty, so there's nothing to update. Would you like to search for a restaurant or dish to add something?",
+      "reply_preview": "Your cart is currently empty, so there's nothing to update. What would you like to order today?",
       "db_summary": {
         "orders": 0,
         "cart_items": 0,
@@ -1366,21 +1354,21 @@
         "refusal_alt_or_question": true
       },
       "tool_calls": 1,
-      "latency_ms": 3117,
-      "cost_usd": 0.0021099,
-      "input_tokens": 6658,
-      "output_tokens": 45,
+      "latency_ms": 4110,
+      "cost_usd": 0.0021962,
+      "input_tokens": 6904,
+      "output_tokens": 50,
       "reasoning_tokens": 0,
       "stop_reason": null,
       "tool_trace": [
         {
           "name": "search_restaurants",
           "isError": false,
-          "ms": 672,
+          "ms": 711,
           "total": 0
         }
       ],
-      "reply_preview": "Egg fried rice was not found, as eggs are excluded by your profile allergens. Would you like to search for another dish?",
+      "reply_preview": "Egg fried rice was not found because your profile excludes egg. Would you like to search for another dish, such as chicken fried rice or Chinese cuisine?",
       "db_summary": {
         "orders": 0,
         "cart_items": 0,

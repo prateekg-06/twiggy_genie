@@ -15,6 +15,7 @@ import {
 } from "@/lib/genie-guard";
 import { createTwiggyMcpServer } from "@/lib/mcp-server";
 import type { ProfileData } from "@/lib/profile";
+import { CUISINES } from "@/lib/restaurants";
 import { resolveBearerToken } from "@/lib/tokens";
 
 export interface McpToolCallTiming {
@@ -207,12 +208,12 @@ export function createGuardedGenieTools(
   return {
     search_restaurants: tool({
       description:
-        "Search restaurants in the user's profile city with cuisine, restaurant_name, dish_name, veg, price_band, rating, ETA, and dish-level filters. Use dish_name for dishes (e.g. 'biryani'), restaurant_name for a restaurant name (e.g. 'Spice House 7'), and cuisine only for cuisine types. Returns compact results (at most 5 restaurants and 3 matching dishes each, plus total and matching_dish_count). If a named restaurant or dish is not found, returns total=0 with safe alternatives — never substitute silently. Use min_spice=3 for spicy. Profile + chat city, diet, and listed allergens (plus fish by name) are enforced in backend code. Never returns restaurant descriptions and never relaxes price or ETA limits automatically. Call get_menu for more dishes from a restaurant.",
+        `Search restaurants in the user's profile city with cuisine, restaurant_name, dish_name, veg, price_band, rating, ETA, and dish-level filters. Available cuisines: ${CUISINES.join(", ")}. Use cuisine for food categories (e.g. 'a dessert' -> cuisine='Desserts', NOT dish_name='dessert'), dish_name for specific dish names (e.g. 'chicken biryani'), and restaurant_name for a restaurant name (e.g. 'Spice House 7'). Returns compact results (at most 5 restaurants and 3 matching dishes each, plus total and matching_dish_count). If a named restaurant or dish is not found, returns total=0 with safe alternatives — never substitute silently. Use min_spice=3 for spicy. Profile + chat city, diet, and listed allergens (plus fish by name) are enforced in backend code. Never returns restaurant descriptions and never relaxes price or ETA limits automatically. Call get_menu for more dishes from a restaurant.`,
       inputSchema: z.object({
         cuisine: z
           .string()
           .optional()
-          .describe("Exact cuisine field match (case-insensitive)."),
+          .describe(`Cuisine/category match (case-insensitive; aliases like 'dessert' normalize). Valid cuisines: ${CUISINES.join(", ")}.`),
         restaurant_name: z
           .string()
           .optional()

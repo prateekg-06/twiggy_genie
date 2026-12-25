@@ -114,6 +114,7 @@ export async function run({ loadLib, repoRoot }) {
   );
 
   const db = loadLib("db");
+  const restaurantsLib = loadLib("restaurants");
   const pool = db.getPool();
   const testIp = `198.51.100.${(crypto.randomBytes(1)[0] % 200) + 1}`;
   const createdTokenHashes = [];
@@ -632,6 +633,92 @@ export async function run({ loadLib, repoRoot }) {
     const restNameBody = await restNameHttp.json();
     assert.ok(restNameBody.restaurants.some((r) => r.name === sampleRest.name));
     console.log("  PASS: REST GET /api/restaurants supports dish_name and restaurant_name");
+
+    // 10. Food-category normalization ("dessert" / "sweets" / "sea food" -> canonical cuisine)
+    assert.equal(restaurantsLib.normalizeCuisine("dessert"), "Desserts");
+    assert.equal(restaurantsLib.normalizeCuisine("sweets"), "Desserts");
+    assert.equal(restaurantsLib.normalizeCuisine("sea food"), "Seafood");
+    assert.equal(restaurantsLib.normalizeCuisine("Martian"), "Martian");
+    assert.deepEqual(
+      restaurantsLib.normalizeSearchCategoryFilters({ dish_name: "dessert" }),
+      { cuisine: "Desserts", dish_name: undefined }
+    );
+    assert.deepEqual(
+      restaurantsLib.normalizeSearchCategoryFilters({ dish_name: "biryani" }),
+      { cuisine: undefined, dish_name: "biryani" }
+    );
+    assert.deepEqual(
+      restaurantsLib.normalizeSearchCategoryFilters({
+        cuisine: "Chinese",
+        dish_name: "dessert",
+      }),
+      { cuisine: "Chinese", dish_name: "dessert" }
+    );
+
+    const dessertToken = await mintEvalToken({
+      city: "Bengaluru",
+      diet: "veg",
+      allergens: ["tree_nut"],
+    });
+    await withMcpClient(dessertToken, async (client) => {
+      for (const args of [
+        { cuisine: "dessert", max_price: 150 },
+        { dish_name: "dessert", max_price: 150 },
+      ]) {
+        const res = await client.callTool({
+          name: "search_restaurants",
+          arguments: args,
+        });
+        assert.ok(!res.isError);
+        const data = res.structuredContent ?? parseToolResult(res);
+        assert.equal(data.applied_filters.cuisine, "Desserts");
+        assert.equal(data.applied_filters.dish_name, undefined);
+        assert.ok(data.total > 0, `Expected >0 Desserts matches for ${JSON.stringify(args)}`);
+        assert.equal(hasDescriptionKey(data), false);
+        for (const r of data.restaurants) {
+          assert.equal(r.city, "Bengaluru");
+          assert.equal(r.cuisine, "Desserts");
+          assert.ok(
+            r.matching_dishes.every(
+              (d) =>
+                d.veg_type === "veg" &&
+                d.price <= 150 &&
+                !d.listed_allergens.includes("tree_nut")
+            )
+          );
+        }
+      }
+
+      const r007Res = await client.callTool({
+        name: "get_menu",
+        arguments: { restaurant_id: "R007", max_price: 150 },
+      });
+      assert.ok(!r007Res.isError);
+      const r007Data = r007Res.structuredContent ?? parseToolResult(r007Res);
+      assert.ok(
+        r007Data.dishes.some((d) => d.dish_id === "D0153" && d.price === 148),
+        "Expected D0153 Fruit Custard (Rs 148) in R007 menu"
+      );
+      console.log("  PASS: Food categories ('dessert') map to canonical cuisine='Desserts' and find R007/D0153");
+    });
+
+    const restDessertCuisine = await fetch(
+      `${BASE_URL}/api/restaurants?city=Bengaluru&cuisine=dessert`
+    );
+    assert.equal(restDessertCuisine.status, 200);
+    const restDessertCuisineBody = await restDessertCuisine.json();
+    assert.equal(restDessertCuisineBody.filters.cuisine, "Desserts");
+    assert.ok(restDessertCuisineBody.total > 0);
+
+    const restDessertDish = await fetch(
+      `${BASE_URL}/api/restaurants?city=Bengaluru&dish_name=dessert`
+    );
+    assert.equal(restDessertDish.status, 200);
+    const restDessertDishBody = await restDessertDish.json();
+    assert.equal(restDessertDishBody.filters.cuisine, "Desserts");
+    assert.equal(restDessertDishBody.filters.dish_name, null);
+    assert.ok(restDessertDishBody.total > 0);
+    console.log("  PASS: REST GET /api/restaurants maps cuisine=dessert and dish_name=dessert to Desserts");
   } finally {
     child.kill("SIGTERM");
     if (createdTokenHashes.length > 0) {

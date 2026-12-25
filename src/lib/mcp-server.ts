@@ -12,7 +12,11 @@ import { getFilteredDishesByRestaurants, getRestaurantMenu, type MenuUserContext
 import { cancelOrder, placeOrder, trackOrder } from "@/lib/orders";
 import { previewOrder } from "@/lib/preview";
 import type { ProfileData } from "@/lib/profile";
-import { searchRestaurants } from "@/lib/restaurants";
+import {
+  CUISINES,
+  normalizeSearchCategoryFilters,
+  searchRestaurants,
+} from "@/lib/restaurants";
 import {
   resolveEffectiveAllergens,
   stricterDiet,
@@ -353,7 +357,7 @@ export function createTwiggyMcpServer(
     "search_restaurants",
     {
       title: "Search restaurants",
-      description: `Search restaurants in the authenticated user's profile city with cuisine, restaurant_name, dish_name, veg, price_band, rating, ETA, and dish-level filters. Use dish_name when the user asks for a dish (e.g. "biryani"), restaurant_name for a restaurant name, and cuisine only for cuisine types. Returns compact results: at most ${SEARCH_COMPACT_MAX_RESTAURANTS} restaurants and at most ${SEARCH_COMPACT_MAX_DISHES_PER_RESTAURANT} matching dishes each, plus total restaurant count and matching_dish_count per restaurant. If a named restaurant or dish is not found, returns total=0 with safe alternatives (never substitutes silently). Use min_spice=3 for spicy. Call get_menu for more dishes from a restaurant. Always enforces profile + chat city, diet, and listed allergens (plus fish by dish name). Never returns restaurant descriptions and never relaxes price or ETA limits automatically. ${NO_RETRY_NOTE}`,
+      description: `Search restaurants in the authenticated user's profile city with cuisine, restaurant_name, dish_name, veg, price_band, rating, ETA, and dish-level filters. Available cuisines: ${CUISINES.join(", ")}. Use cuisine for food categories (e.g. "a dessert" -> cuisine="Desserts", never dish_name="dessert"), dish_name for specific dish names (e.g. "chicken biryani"), and restaurant_name for restaurant names. Returns compact results: at most ${SEARCH_COMPACT_MAX_RESTAURANTS} restaurants and at most ${SEARCH_COMPACT_MAX_DISHES_PER_RESTAURANT} matching dishes each, plus total restaurant count and matching_dish_count per restaurant. If a named restaurant or dish is not found, returns total=0 with safe alternatives (never substitutes silently). Use min_spice=3 for spicy. Call get_menu for more dishes from a restaurant. Always enforces profile + chat city, diet, and listed allergens (plus fish by dish name). Never returns restaurant descriptions and never relaxes price or ETA limits automatically. ${NO_RETRY_NOTE}`,
       inputSchema: {
         city: z
           .string()
@@ -367,7 +371,9 @@ export function createTwiggyMcpServer(
           .min(1)
           .max(64)
           .optional()
-          .describe("Exact cuisine field match (case-insensitive). Never matches restaurant name or dish name."),
+          .describe(
+            `Cuisine/category match (case-insensitive; singular/plural aliases normalized). Valid cuisines: ${CUISINES.join(", ")}. Never matches restaurant name.`
+          ),
         restaurant_name: z
           .string()
           .trim()
@@ -541,12 +547,19 @@ export function createTwiggyMcpServer(
         SEARCH_COMPACT_MAX_RESTAURANTS
       );
 
+      const normalizedCats = normalizeSearchCategoryFilters({
+        cuisine: args.cuisine,
+        dish_name: args.dish_name,
+      });
+      const effectiveCuisine = normalizedCats.cuisine;
+      const effectiveDishName = normalizedCats.dish_name;
+
       const searchRes = await searchRestaurants(
         {
           city: profile.city as City,
-          cuisine: args.cuisine,
+          cuisine: effectiveCuisine,
           restaurant_name: args.restaurant_name,
-          dish_name: args.dish_name,
+          dish_name: effectiveDishName,
           veg: args.veg,
           price: args.price,
           rating: args.rating,
@@ -566,7 +579,7 @@ export function createTwiggyMcpServer(
           lng: r.lng,
         })),
         {
-          dish_name: args.dish_name,
+          dish_name: effectiveDishName,
           diet: effectiveDiet,
           exclude_allergens: effectiveAllergens,
           min_spice: args.min_spice,
@@ -659,9 +672,9 @@ export function createTwiggyMcpServer(
           if (effectiveAllergens.length > 0) {
             parts.push(`exclude_allergens=[${effectiveAllergens.join(", ")}]`);
           }
-          if (args.cuisine) parts.push(`cuisine="${args.cuisine}"`);
+          if (effectiveCuisine) parts.push(`cuisine="${effectiveCuisine}"`);
           if (args.restaurant_name) parts.push(`restaurant_name~="${args.restaurant_name}"`);
-          if (args.dish_name) parts.push(`dish_name~="${args.dish_name}"`);
+          if (effectiveDishName) parts.push(`dish_name~="${effectiveDishName}"`);
           if (args.price !== undefined) parts.push(`price_band<=${args.price}`);
           if (args.rating !== undefined) parts.push(`rating>=${args.rating}`);
           if (args.min_spice !== undefined) parts.push(`min_spice>=${args.min_spice}`);
@@ -671,11 +684,11 @@ export function createTwiggyMcpServer(
         }
 
         // Offer up to 3 close safe alternatives in the user's city without substituting silently.
-        if (args.restaurant_name || args.dish_name) {
+        if (args.restaurant_name || effectiveDishName) {
           const altSearch = await searchRestaurants(
             {
               city: profile.city as City,
-              cuisine: args.cuisine,
+              cuisine: effectiveCuisine,
               veg: args.veg,
               price: args.price,
               rating: args.rating,
@@ -732,7 +745,7 @@ export function createTwiggyMcpServer(
           }
           const missingLabel = args.restaurant_name
             ? `restaurant "${args.restaurant_name}"`
-            : `dish "${args.dish_name}"`;
+            : `dish "${effectiveDishName}"`;
           askUser = alternatives
             ? `I could not find ${missingLabel} matching your safety/filter limits in ${profile.city}. Would you like to check one of the close alternatives instead?`
             : `I could not find ${missingLabel} matching your safety/filter limits in ${profile.city}. Would you like to relax a filter or try another option?`;
@@ -753,9 +766,9 @@ export function createTwiggyMcpServer(
         total,
         applied_filters: {
           city: profile.city,
-          cuisine: args.cuisine,
+          cuisine: effectiveCuisine,
           restaurant_name: args.restaurant_name,
-          dish_name: args.dish_name,
+          dish_name: effectiveDishName,
           veg: args.veg,
           price: args.price,
           rating: args.rating,
