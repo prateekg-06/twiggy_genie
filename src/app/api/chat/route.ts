@@ -248,7 +248,19 @@ export async function POST(request: Request) {
           ephemeral.token,
           profile,
           {
-            onToolCall: (timing) => toolTimings.push(timing),
+            onToolCall: (timing) => {
+              toolTimings.push(timing);
+              // Emit only safe metadata (tool name, ms, error flag) for the visible tool trace.
+              writer.write({
+                type: "data-tool-timing",
+                data: {
+                  name: timing.name,
+                  ms: timing.ms,
+                  isError: timing.isError,
+                  index: toolTimings.length - 1,
+                },
+              } as Parameters<typeof writer.write>[0]);
+            },
           }
         );
         tConnectMs = Date.now() - tConnStart;
