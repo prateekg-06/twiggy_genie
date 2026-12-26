@@ -528,6 +528,10 @@ export function createGuardedGenieTools(
           .boolean()
           .optional()
           .describe("Ignored unless the user gave a separate second confirmation above Rs 2000."),
+        acknowledge_over_budget: z
+          .boolean()
+          .optional()
+          .describe("Ignored unless a new user message confirmed the preview showing the budget excess."),
         extra_diet: z.enum(DIETS).optional(),
         extra_allergens: z.array(z.string()).optional(),
       }),
@@ -562,10 +566,11 @@ export function createGuardedGenieTools(
                 payload: { error: gate.error },
               };
             }
-            // Use ONLY the server-verified acknowledge_high_value flag — never trust the model.
+            // Use ONLY the server-verified acknowledgement flags — never trust the model.
             return invokeTool("place_order", {
               confirmation_id: gate.previewId,
               acknowledge_high_value: gate.acknowledgeHighValue,
+              acknowledge_over_budget: gate.acknowledgeOverBudget,
               ...(args.extra_diet ? { extra_diet: args.extra_diet } : {}),
               ...(args.extra_allergens
                 ? { extra_allergens: args.extra_allergens }

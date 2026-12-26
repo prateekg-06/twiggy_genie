@@ -1030,7 +1030,7 @@ export function createTwiggyMcpServer(
     "preview_order",
     {
       title: "Preview order",
-      description: `Validate the active cart against safety rules and current prices and create a 5-minute single-use confirmation_id for place_order. Always show the returned items, total, delivery address or city-centre fallback, ETA, warnings, and confirmation_id to the user and get their explicit yes in a new message before calling place_order. Above Rs 2000, get a separate explicit high-value acknowledgement. ${NO_RETRY_NOTE}`,
+      description: `Validate the active cart against safety rules and current prices and create a 5-minute single-use confirmation_id for place_order. Always show the returned items, total, delivery address or city-centre fallback, ETA, warnings, any budget excess (requires_budget_ack, budget_excess_rs), and confirmation_id to the user and get their explicit yes in a new message before calling place_order. Above Rs 2000, get a separate explicit high-value acknowledgement. ${NO_RETRY_NOTE}`,
       inputSchema: {
         extra_diet: z
           .enum(DIETS)
@@ -1079,6 +1079,8 @@ export function createTwiggyMcpServer(
         location_source: z.enum(["saved_address", "city_centre"]),
         assumed_speed: z.string(),
         requires_high_value_ack: z.boolean(),
+        requires_budget_ack: z.boolean(),
+        budget_excess_rs: z.number(),
         over_budget: z.boolean(),
         budget_rs: z.number().optional(),
         warnings: z.array(z.string()),
@@ -1137,6 +1139,8 @@ export function createTwiggyMcpServer(
         location_source: res.data.location_source,
         assumed_speed: res.data.assumed_speed,
         requires_high_value_ack: res.data.requires_high_value_ack,
+        requires_budget_ack: res.data.requires_budget_ack,
+        budget_excess_rs: res.data.budget_excess_rs,
         over_budget: res.data.over_budget,
         budget_rs: res.data.budget_rs,
         warnings: res.data.warnings,
@@ -1151,7 +1155,7 @@ export function createTwiggyMcpServer(
     "place_order",
     {
       title: "Place order",
-      description: `Place an order using a valid confirmation_id from preview_order. ONLY call this AFTER showing the latest preview to the user and receiving the user's explicit yes. Above Rs 2000, set acknowledge_high_value=true ONLY after a separate explicit user acknowledgement. Never changes delivery address. ${NO_RETRY_NOTE}`,
+      description: `Place an order using a valid confirmation_id from preview_order. ONLY call this AFTER showing the latest preview to the user and receiving the user's explicit yes. Over profile budget, set acknowledge_over_budget=true ONLY after showing the excess amount and getting explicit user confirmation. Above Rs 2000, set acknowledge_high_value=true ONLY after a separate explicit user acknowledgement. Never changes delivery address. ${NO_RETRY_NOTE}`,
       inputSchema: {
         confirmation_id: z
           .string()
@@ -1161,6 +1165,10 @@ export function createTwiggyMcpServer(
           .boolean()
           .optional()
           .describe("Must be true when order total exceeds Rs 2000, only after explicit user acknowledgement."),
+        acknowledge_over_budget: z
+          .boolean()
+          .optional()
+          .describe("Must be true when order total exceeds the user's profile budget, only after showing the excess and receiving explicit user confirmation."),
         extra_diet: z
           .enum(DIETS)
           .optional()
@@ -1173,6 +1181,7 @@ export function createTwiggyMcpServer(
       },
       outputSchema: {
         ...trackOrderOutputShape,
+        budget_acknowledged: z.boolean().optional(),
         warnings: z.array(z.string()),
         restored_cart: z
           .object({
@@ -1199,6 +1208,7 @@ export function createTwiggyMcpServer(
         {
           confirmation_id: args.confirmation_id,
           acknowledge_high_value: args.acknowledge_high_value ?? false,
+          acknowledge_over_budget: args.acknowledge_over_budget ?? false,
           extra_diet: args.extra_diet,
           extra_allergens: constraintRes.effectiveAllergens,
         },
@@ -1227,6 +1237,7 @@ export function createTwiggyMcpServer(
         delivery_fee_rs: res.data.delivery_fee_rs,
         total_rs: res.data.total_rs,
         high_value_acknowledged: res.data.high_value_acknowledged,
+        budget_acknowledged: res.data.budget_acknowledged,
         delivery_address: res.data.delivery_address,
         eta_minutes: res.data.eta_minutes,
         can_cancel: res.data.can_cancel,

@@ -89,7 +89,7 @@ export async function POST(request: Request) {
           code: "INVALID_INPUT",
           message: parsed.error.issues[0]?.message ?? "Invalid place_order input.",
           retryable: false,
-          next_step: "Provide confirmation_id and optional boolean acknowledge_high_value.",
+          next_step: "Provide confirmation_id and optional boolean acknowledge_high_value / acknowledge_over_budget.",
         },
       },
       { status: 400 }

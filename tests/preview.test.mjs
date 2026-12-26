@@ -78,6 +78,8 @@ export async function run({ loadLib }) {
     assert.equal(validPrev.data.location_source, "city_centre");
     assert.equal(validPrev.data.delivery_location.fallback_used, true);
     assert.equal(validPrev.data.requires_high_value_ack, false);
+    assert.equal(validPrev.data.requires_budget_ack, true);
+    assert.equal(validPrev.data.budget_excess_rs, 129);
     assert.equal(validPrev.data.over_budget, true);
     assert.ok(validPrev.data.warnings.some((w) => /Doubtful Jain/i.test(w)));
     assert.ok(validPrev.data.warnings.some((w) => /over your profile budget/i.test(w)));
@@ -92,6 +94,7 @@ export async function run({ loadLib }) {
       const okCheck = await preview.validateConfirmation(client, {
         userId: userA,
         confirmationId: validPrev.data.confirmation_id,
+        acknowledgeOverBudget: true,
         now: BEFORE_EXPIRY_IST,
         enforceOpenHours: true,
       });

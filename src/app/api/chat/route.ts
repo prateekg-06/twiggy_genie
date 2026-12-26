@@ -218,8 +218,12 @@ export async function POST(request: Request) {
   }
 
   if (confirmState.kind === "awaiting_second_high_value_confirm") {
+    const budgetNote =
+      profile.budget_rs !== null && confirmState.totalRs > profile.budget_rs
+        ? ` (and **Rs ${confirmState.totalRs - profile.budget_rs} over** your Rs ${profile.budget_rs} profile budget)`
+        : "";
     return createSingleTextStreamResponse(
-      `Thanks — I recorded your first confirmation for **${confirmState.restaurantName}**.\n\nBecause the total is **Rs ${confirmState.totalRs}** (above Rs 2000), please send a separate second confirmation replying "yes" to acknowledge the high-value order. I have **not** placed the order yet.`
+      `Thanks — I recorded your first confirmation for **${confirmState.restaurantName}**.\n\nBecause the total is **Rs ${confirmState.totalRs}** (above Rs 2000)${budgetNote}, please send a separate second confirmation replying "yes" to acknowledge the high-value order. I have **not** placed the order yet.`
     );
   }
 

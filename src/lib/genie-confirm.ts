@@ -18,6 +18,9 @@ export interface PreviewSummaryForUser {
   assumed_speed: string;
   delivery_label: string;
   requires_high_value_ack: boolean;
+  requires_budget_ack: boolean;
+  budget_excess_rs: number;
+  budget_rs: number | null;
   warnings: string[];
   expires_at: string;
 }
@@ -49,6 +52,7 @@ export type GeniePlaceOrderGateResult =
       ok: true;
       previewId: string;
       acknowledgeHighValue: boolean;
+      acknowledgeOverBudget: boolean;
     }
   | {
       ok: false;
@@ -685,10 +689,20 @@ export async function verifyGeniePlaceOrderAllowed(params: {
     }
   }
 
+  const profileRow = (
+    await pool.query<{ budget_rs: number | null }>(
+      `SELECT budget_rs FROM profiles WHERE user_id = $1 LIMIT 1`,
+      [params.userId]
+    )
+  ).rows[0];
+  const budgetRs = profileRow?.budget_rs ?? null;
+  const requiresBudgetAck = budgetRs !== null && row.total_rs > budgetRs;
+
   return {
     ok: true,
     previewId: row.id,
     acknowledgeHighValue: row.requires_high_value_ack,
+    acknowledgeOverBudget: requiresBudgetAck,
   };
 }
 
@@ -725,14 +739,30 @@ export function formatPreviewSummaryForUser(preview: PreviewSummaryForUser): str
     `- Delivery address: ${preview.delivery_label}`,
   ];
 
+  if (preview.requires_budget_ack) {
+    const budgetLabel =
+      preview.budget_rs !== null ? `Rs ${preview.budget_rs}` : "your budget";
+    lines.push(
+      `- Over budget: **Rs ${preview.budget_excess_rs} over** your profile budget (${budgetLabel}).`
+    );
+  }
+
   if (preview.warnings.length > 0) {
     lines.push(`- Warnings: ${preview.warnings.join(" | ")}`);
   }
 
   lines.push("");
-  if (preview.requires_high_value_ack) {
+  if (preview.requires_high_value_ack && preview.requires_budget_ack) {
+    lines.push(
+      `This order is **Rs ${preview.budget_excess_rs} over** your profile budget (Rs ${preview.budget_rs}) and above Rs 2000 (Rs ${preview.total_rs}). Reply "yes" to confirm the preview and over-budget amount first, and then I will ask for a separate second confirmation for the high-value total before placing the order.`
+    );
+  } else if (preview.requires_high_value_ack) {
     lines.push(
       `This order is above Rs 2000 (Rs ${preview.total_rs}). Reply "yes" to confirm the preview first, and then I will ask for a separate second confirmation before placing the order.`
+    );
+  } else if (preview.requires_budget_ack) {
+    lines.push(
+      `This order is **Rs ${preview.budget_excess_rs} over** your profile budget (Rs ${preview.budget_rs}). Please reply "yes" only if you still want to place it (or "no" / tell me any changes). I will not place the order until you reply.`
     );
   } else {
     lines.push(
@@ -794,6 +824,11 @@ export function extractPreviewSummaryFromPayload(
         : "3 min/km",
     delivery_label: deliveryAddress,
     requires_high_value_ack: Boolean(payload.requires_high_value_ack),
+    requires_budget_ack: Boolean(payload.requires_budget_ack),
+    budget_excess_rs:
+      typeof payload.budget_excess_rs === "number" ? payload.budget_excess_rs : 0,
+    budget_rs:
+      typeof payload.budget_rs === "number" ? payload.budget_rs : null,
     warnings: Array.isArray(payload.warnings)
       ? payload.warnings.filter((w): w is string => typeof w === "string")
       : [],

@@ -78,6 +78,7 @@ sequenceDiagram
 ```
 
 - Previews created outside Genie (REST or external MCP) lack `created_by_msg_hash` and are rejected by chat `"yes"` with `PREVIEW_NOT_FROM_GENIE`.
+- **Over-budget acknowledgement (no schema change):** `preview_order` computes and returns `requires_budget_ack` (`budget_rs !== null && total_rs > budget_rs`) and `budget_excess_rs` (`Math.max(0, total_rs - budget_rs)`). `place_order` (REST, MCP, and Genie) refuses over-budget orders with `BUDGET_ACK_REQUIRED` unless `acknowledge_over_budget=true` (no check when `budget_rs` is `null` or `total_rs <= budget_rs`). In Genie, `formatPreviewSummaryForUser` shows the exact excess amount before asking for `"yes"`, and `verifyGeniePlaceOrderAllowed` computes both `acknowledgeHighValue` and `acknowledgeOverBudget` server-side — keeping the `> Rs 2000` separate second confirmation intact when both apply.
 - Any cart mutation cancels open previews for that cart.
 - If the user says `"yes"` or `"no"` with no pending preview, `POST /api/chat` replies directly from code without calling Gemini.
 - If `place_order` succeeds and the LLM subsequently errors, `pumpUiMessageStream` / the route error handler still outputs the order ID and status from code.
@@ -103,7 +104,7 @@ sequenceDiagram
 
 ## Limits & Known Gaps
 
-- **Outside MCP clients cannot prove human confirmation:** `place_order` requires a valid single-use `confirmation_id` from `preview_order` (and `acknowledge_high_value=true` above Rs 2000), and tool descriptions instruct assistants to get explicit user confirmation first. However, an external MCP client controls the tool invocation itself and can pass those flags without cryptographic proof of a human message. The Postgres multi-stage confirmation gate protects the Genie web chat specifically.
+- **Outside MCP clients cannot prove human confirmation:** `place_order` requires a valid single-use `confirmation_id` from `preview_order` (plus `acknowledge_over_budget=true` when over profile budget and `acknowledge_high_value=true` above Rs 2000), and tool descriptions instruct assistants to get explicit user confirmation first. However, an external MCP client controls the tool invocation itself and can pass those flags without cryptographic proof of a human message. The Postgres multi-stage confirmation gate protects the Genie web chat specifically.
 - **Dataset coverage gaps:** `biryani` dishes exist only in Chennai, Hyderabad, and Mumbai (not Delhi/Pune/Bengaluru); `Desserts` restaurants exist only in Bengaluru (5), Pune (4), and Delhi (4) (not Mumbai/Hyderabad); `Spice House 7` does not exist in `data/restaurants.json`.
 - **Listed allergens only:** allergen filtering reflects dataset labels only (not a medical guarantee); `fish` is blocked by dish name because the dataset has no `fish` allergen tag.
 - **No meal-type or "light" field:** requests like `"light lunch"` cannot be filtered directly; Genie asks or states its assumption.

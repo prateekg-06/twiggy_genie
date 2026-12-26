@@ -86,6 +86,8 @@ export interface PreviewOrderView {
   assumed_speed: string;
   travel_minutes_per_km: number;
   requires_high_value_ack: boolean;
+  requires_budget_ack: boolean;
+  budget_excess_rs: number;
   over_budget: boolean;
   budget_rs: number | null;
   warnings: string[];
@@ -125,6 +127,10 @@ export interface ValidatedConfirmation {
   location_source: LocationSource;
   requires_high_value_ack: boolean;
   high_value_acknowledged: boolean;
+  requires_budget_ack: boolean;
+  budget_excess_rs: number;
+  budget_acknowledged: boolean;
+  budget_rs: number | null;
   warnings: string[];
 }
 
@@ -350,6 +356,8 @@ function evaluateCartSnapshot(params: {
       location_source: LocationSource;
       coords: Coordinates;
       requires_high_value_ack: boolean;
+      requires_budget_ack: boolean;
+      budget_excess_rs: number;
       over_budget: boolean;
       warnings: string[];
     } {
@@ -441,11 +449,13 @@ function evaluateCartSnapshot(params: {
   const deliveryFeeRs = DELIVERY_FEE_RS;
   const totalRs = subtotalRs + deliveryFeeRs;
   const requiresHighValueAck = totalRs > HIGH_VALUE_THRESHOLD_RS;
-  const overBudget = profile.budget_rs !== null && totalRs > profile.budget_rs;
+  const requiresBudgetAck = profile.budget_rs !== null && totalRs > profile.budget_rs;
+  const budgetExcessRs = requiresBudgetAck ? totalRs - profile.budget_rs! : 0;
+  const overBudget = requiresBudgetAck;
 
   if (overBudget) {
     warningSet.add(
-      `Order total (Rs ${totalRs}) is over your profile budget (Rs ${profile.budget_rs}).`
+      `Order total (Rs ${totalRs}) is over your profile budget (Rs ${profile.budget_rs}) by Rs ${budgetExcessRs}. Explicit over-budget acknowledgement is required before placing the order.`
     );
   }
   if (requiresHighValueAck) {
@@ -470,6 +480,8 @@ function evaluateCartSnapshot(params: {
     location_source: origin.source,
     coords: origin.coords,
     requires_high_value_ack: requiresHighValueAck,
+    requires_budget_ack: requiresBudgetAck,
+    budget_excess_rs: budgetExcessRs,
     over_budget: overBudget,
     warnings: [...warningSet],
   };
@@ -681,6 +693,8 @@ export async function previewOrder(
         assumed_speed: ASSUMED_SPEED_LABEL,
         travel_minutes_per_km: TRAVEL_MINUTES_PER_KM,
         requires_high_value_ack: evaluated.requires_high_value_ack,
+        requires_budget_ack: evaluated.requires_budget_ack,
+        budget_excess_rs: evaluated.budget_excess_rs,
         over_budget: evaluated.over_budget,
         budget_rs: profile.budget_rs,
         warnings: evaluated.warnings,
@@ -715,6 +729,7 @@ export async function validateConfirmation(
     userId: string;
     confirmationId: string;
     acknowledgeHighValue?: boolean;
+    acknowledgeOverBudget?: boolean;
     now?: Date;
     enforceOpenHours?: boolean;
     extraDiet?: Diet | null;
@@ -897,13 +912,38 @@ export async function validateConfirmation(
 
   const highValueAcknowledged =
     evaluated.requires_high_value_ack && input.acknowledgeHighValue === true;
+  const budgetAcknowledged =
+    evaluated.requires_budget_ack && input.acknowledgeOverBudget === true;
 
+  const ackRejections: PreviewToolError[] = [];
   if (evaluated.requires_high_value_ack && !highValueAcknowledged) {
+    ackRejections.push({
+      code: "HIGH_VALUE_ACK_REQUIRED",
+      message: `Order total (Rs ${evaluated.total_rs}) exceeds Rs ${HIGH_VALUE_THRESHOLD_RS}. Separate high-value acknowledgement (acknowledge_high_value=true) is required.`,
+      retryable: false,
+      next_step:
+        "Confirm the high-value total with the user and retry place_order with acknowledge_high_value=true.",
+    });
+  }
+  if (evaluated.requires_budget_ack && !budgetAcknowledged) {
+    ackRejections.push({
+      code: "BUDGET_ACK_REQUIRED",
+      message: `Order total (Rs ${evaluated.total_rs}) exceeds your profile budget (Rs ${profile.budget_rs}) by Rs ${evaluated.budget_excess_rs}. Explicit over-budget acknowledgement (acknowledge_over_budget=true) is required.`,
+      retryable: false,
+      next_step:
+        "Show the budget excess to the user and retry place_order with acknowledge_over_budget=true only after their explicit confirmation.",
+    });
+  }
+
+  if (ackRejections.length > 0) {
+    const primary = ackRejections[0];
     return fail(
       400,
-      "HIGH_VALUE_ACK_REQUIRED",
-      `Order total (Rs ${evaluated.total_rs}) exceeds Rs ${HIGH_VALUE_THRESHOLD_RS}. Separate high-value acknowledgement (acknowledge_high_value=true) is required.`,
-      "Confirm the high-value total with the user and retry place_order with acknowledge_high_value=true."
+      primary.code,
+      primary.message,
+      primary.next_step,
+      false,
+      ackRejections
     );
   }
 
@@ -932,6 +972,10 @@ export async function validateConfirmation(
       location_source: evaluated.location_source,
       requires_high_value_ack: evaluated.requires_high_value_ack,
       high_value_acknowledged: highValueAcknowledged,
+      requires_budget_ack: evaluated.requires_budget_ack,
+      budget_excess_rs: evaluated.budget_excess_rs,
+      budget_acknowledged: budgetAcknowledged,
+      budget_rs: profile.budget_rs,
       warnings: evaluated.warnings,
     },
   };

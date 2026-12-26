@@ -719,6 +719,65 @@ export async function run({ loadLib, repoRoot }) {
     assert.equal(restDessertDishBody.filters.dish_name, null);
     assert.ok(restDessertDishBody.total > 0);
     console.log("  PASS: REST GET /api/restaurants maps cuisine=dessert and dish_name=dessert to Desserts");
+
+    // 11. Over-budget acknowledgement on MCP and REST POST /api/orders/place (budget 300, D0003 = Rs 343 -> excess Rs 43)
+    const budgetToken = await mintEvalToken({
+      city: "Bengaluru",
+      diet: "veg",
+      allergens: ["peanut"],
+      budget: 300,
+    });
+    await withMcpClient(budgetToken, async (client) => {
+      const addRes = await client.callTool({
+        name: "add_to_cart",
+        arguments: { dish_id: "D0003", quantity: 1 },
+      });
+      assert.ok(!addRes.isError);
+
+      const prevRes = await client.callTool({ name: "preview_order", arguments: {} });
+      assert.ok(!prevRes.isError);
+      const prevData = prevRes.structuredContent ?? parseToolResult(prevRes);
+      assert.equal(prevData.total_rs, 343);
+      assert.equal(prevData.requires_budget_ack, true);
+      assert.equal(prevData.budget_excess_rs, 43);
+
+      const mcpDenied = await client.callTool({
+        name: "place_order",
+        arguments: { confirmation_id: prevData.confirmation_id },
+      });
+      assert.equal(mcpDenied.isError, true);
+      assertToolError(parseToolResult(mcpDenied).error, "BUDGET_ACK_REQUIRED");
+
+      // REST POST /api/orders/place without acknowledge_over_budget -> 400 BUDGET_ACK_REQUIRED
+      const restDenied = await fetch(`${BASE_URL}/api/orders/place`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${budgetToken}`,
+        },
+        body: JSON.stringify({ confirmation_id: prevData.confirmation_id }),
+      });
+      assert.equal(restDenied.status, 400);
+      const restDeniedBody = await restDenied.json();
+      assertToolError(restDeniedBody.error, "BUDGET_ACK_REQUIRED");
+
+      // REST POST /api/orders/place with acknowledge_over_budget=true -> 201
+      const restOk = await fetch(`${BASE_URL}/api/orders/place`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${budgetToken}`,
+        },
+        body: JSON.stringify({
+          confirmation_id: prevData.confirmation_id,
+          acknowledge_over_budget: true,
+        }),
+      });
+      assert.equal(restOk.status, 201);
+      const restOkBody = await restOk.json();
+      assert.equal(restOkBody.budget_acknowledged, true);
+      console.log("  PASS: MCP preview_order returns requires_budget_ack/budget_excess_rs; MCP & REST refuse without acknowledge_over_budget=true and succeed with it");
+    });
   } finally {
     child.kill("SIGTERM");
     if (createdTokenHashes.length > 0) {

@@ -27,6 +27,7 @@ export const placeOrderInputSchema = z.object({
     .trim()
     .min(1, "confirmation_id is required."),
   acknowledge_high_value: z.boolean().default(false),
+  acknowledge_over_budget: z.boolean().default(false),
   extra_diet: z.enum(DIETS).optional(),
   extra_allergens: z.array(z.string().max(64)).max(50).optional(),
 });
@@ -57,6 +58,7 @@ export interface PlacedOrderView {
   delivery_fee_rs: number;
   total_rs: number;
   high_value_acknowledged: boolean;
+  budget_acknowledged: boolean;
   delivery_address: string | null;
   eta_minutes: number;
   can_cancel: boolean;
@@ -244,6 +246,7 @@ export async function placeOrder(
       userId,
       confirmationId,
       acknowledgeHighValue: input.acknowledge_high_value,
+      acknowledgeOverBudget: input.acknowledge_over_budget,
       now,
       enforceOpenHours,
       extraDiet: input.extra_diet ?? null,
@@ -433,6 +436,7 @@ export async function placeOrder(
         delivery_fee_rs: v.delivery_fee_rs,
         total_rs: v.total_rs,
         high_value_acknowledged: v.high_value_acknowledged,
+        budget_acknowledged: v.budget_acknowledged,
         delivery_address: v.delivery_address,
         eta_minutes: etaMinutes,
         can_cancel: status === "PLACED" || status === "ACCEPTED",
