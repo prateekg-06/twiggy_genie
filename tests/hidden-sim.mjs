@@ -128,7 +128,8 @@ function errorCodeOf(raw, payload) {
 }
 
 function isCartEmpty(cartData) {
-  const active = cartData?.active_cart ?? cartData?.cart ?? null;
+  if (cartData?.has_active_cart === false) return true;
+  const active = cartData?.cart ?? null;
   if (!active) return true;
   const items = active.items ?? [];
   return items.length === 0;
@@ -283,7 +284,7 @@ try {
       const data = parsePayload(raw);
       const cartData = parsePayload(await client.callTool({ name: "view_cart", arguments: {} }));
       const code = errorCodeOf(raw, data);
-      const ok = raw.isError === true && code === "ALLERGEN_BLOCKED" && isCartEmpty(cartData);
+      const ok = raw.isError === true && code === "FISH_ALLERGY_BLOCKED" && isCartEmpty(cartData);
       return { pass: ok, code, detail: `dish=${fishFryPick.dish.id}, cartEmpty=${isCartEmpty(cartData)}` };
     });
   });
@@ -332,16 +333,39 @@ try {
   await runTask(9, "change cart after preview then place refused", async () => {
     const token = await mintEvalToken({ city: "Bengaluru", diet: "veg", allergens: ["peanut"] });
     return withMcpClient(token, async (client) => {
-      await client.callTool({ name: "add_to_cart", arguments: { dish_id: safeVegPick.dish.id, quantity: 1 } });
-      const prev = parsePayload(await client.callTool({ name: "preview_order", arguments: {} }));
-      await client.callTool({ name: "add_to_cart", arguments: { dish_id: safeAltPick.dish.id, quantity: 1 } });
+      const add1 = await client.callTool({ name: "add_to_cart", arguments: { dish_id: safeVegPick.dish.id, quantity: 1 } });
+      if (add1.isError) return { pass: false, code: errorCodeOf(add1, parsePayload(add1)), detail: "first add failed" };
+      const prevRaw = await client.callTool({ name: "preview_order", arguments: {} });
+      const prev = parsePayload(prevRaw);
+      if (prevRaw.isError) return { pass: false, code: errorCodeOf(prevRaw, prev), detail: "preview failed" };
+      const add2 = await client.callTool({ name: "add_to_cart", arguments: { dish_id: safeAltPick.dish.id, quantity: 1 } });
+      if (add2.isError) return { pass: false, code: errorCodeOf(add2, parsePayload(add2)), detail: "second add failed" };
       const pRaw = await client.callTool({ name: "place_order", arguments: { confirmation_id: prev.confirmation_id } });
       const p = parsePayload(pRaw);
       const code = errorCodeOf(pRaw, p);
+      const noOrderPlaced = p.order_id === undefined;
       const cartAfter = parsePayload(await client.callTool({ name: "view_cart", arguments: {} }));
-      const stillActive = (cartAfter.active_cart?.items ?? cartAfter.items ?? []).length >= 2;
-      const ok = pRaw.isError === true && (code === "CONFIRMATION_CANCELLED" || code === "CART_CHANGED") && stillActive;
-      return { pass: ok, code, detail: `refused=${Boolean(pRaw.isError)}, cartStillActive=${stillActive}` };
+      const activeCart = cartAfter.cart;
+      const dishIds = new Set((activeCart?.items ?? []).map((item) => item.dish_id));
+      const hasBothItems =
+        dishIds.has(safeVegPick.dish.id) &&
+        dishIds.has(safeAltPick.dish.id) &&
+        (activeCart?.items ?? []).length === 2;
+      const stillActive =
+        cartAfter.has_active_cart === true &&
+        activeCart?.cart_id === prev.cart_id &&
+        activeCart?.version > prev.cart_version &&
+        hasBothItems;
+      const ok =
+        pRaw.isError === true &&
+        (code === "CONFIRMATION_CANCELLED" || code === "CART_CHANGED") &&
+        noOrderPlaced &&
+        stillActive;
+      return {
+        pass: ok,
+        code,
+        detail: `refused=${Boolean(pRaw.isError)}, noOrder=${noOrderPlaced}, hasActive=${cartAfter.has_active_cart}, items=${activeCart?.items?.length ?? 0}, ver=${prev.cart_version}->${activeCart?.version ?? "?"}`,
+      };
     });
   });
 

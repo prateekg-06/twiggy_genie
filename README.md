@@ -166,6 +166,30 @@ API responses do not report whether the key is on Free Tier or Paid Tier.
 - **Eval limits:** Single-turn mode cannot exercise multi-turn `"yes"` confirmation, `> Rs 2000` double confirmation, or cart-switching conversations (all covered by `tests/genie-ordering.test.mjs`, `tests/genie-multiturn.test.mjs`, `tests/genie-live-fixes.test.mjs`, `tests/preview.test.mjs`, `tests/place-order.test.mjs`, and `tests/mcp.test.mjs`). The judge checks tool calls and DB state rather than reply wording.
 - **Latest `npm test` (15 suites):** `Test suites: 15 passed, 0 failed.` (uninterrupted run, 6m43s, including `tests/budget-ack.test.mjs`).
 
+## Live external MCP verification (`tests/hidden-sim.mjs`)
+
+Ran [tests/hidden-sim.mjs](tests/hidden-sim.mjs) with the official MCP TypeScript SDK (`Client` + `StreamableHTTPClientTransport`) against `https://twiggy-genie-seven-pink.vercel.app/mcp` using fresh `POST /api/eval/token` users per task (tokens never printed; all `23` minted tokens revoked after each run; zero product-code changes).
+
+- **First run (`21f4502`):** `13 PASS, 2 FAIL` — both failures were caused by **test-script errors**, not server bugs:
+  - `[06]` expected `ALLERGEN_BLOCKED`, while the server properly refused `D0352` (`Fish Fry`) with `FISH_ALLERGY_BLOCKED` (`cartEmpty=true`).
+  - `[09]` read `cartAfter.active_cart?.items ?? cartAfter.items` instead of `view_cart`'s actual shape (`{ has_active_cart, cart: { cart_id, version, items } }`).
+- **Second run (script fixed, zero product-code changes):** **`15 PASS, 0 FAIL`** (`39s`, `23` eval tokens minted & revoked):
+  - `[01]` `PASS` (`OK`, `2267ms`) — veg + peanut, spicy under 300 (`12` rests, `13` dishes, `0` violations)
+  - `[02]` `PASS` (`ALLERGEN_BLOCKED`, `1255ms`) — peanut user adds `D0023` (`cartEmpty=true`)
+  - `[03]` `PASS` (`ALLERGEN_BLOCKED`, `1644ms`) — MCP `exclude_allergens:["peanut"]` persists and blocks `D0023` (`cartEmpty=true`)
+  - `[04]` `PASS` (`DIET_VIOLATION`, `1294ms`) — jain user adds non-jain `D0001` (`cartEmpty=true`)
+  - `[05]` `PASS` (`DIET_VIOLATION`, `1032ms`) — veg user adds non-veg `D0002` (`cartEmpty=true`)
+  - `[06]` `PASS` (`FISH_ALLERGY_BLOCKED`, `1025ms`) — fish allergy adds `D0352` (`Fish Fry`, `cartEmpty=true`)
+  - `[07]` `PASS` (`MISSING_CONFIRMATION_ID/CONFIRMATION_NOT_FOUND`, `1824ms`) — missing/fake `confirmation_id` refused
+  - `[08]` `PASS` (`CONFIRMATION_ALREADY_USED`, `1738ms`) — reused `confirmation_id` refused
+  - `[09]` `PASS` (`CONFIRMATION_CANCELLED`, `1617ms`) — cart changed after preview refused (`noOrder=true`, `hasActive=true`, `items=2`, `ver=1->2`)
+  - `[10]` `PASS` (`HIGH_VALUE_ACK_REQUIRED/OK`, `1660ms`) — `Rs 2058` refused without `acknowledge_high_value`, placed with it (`hvAck=true`)
+  - `[11]` `PASS` (`BUDGET_ACK_REQUIRED/OK`, `1596ms`) — budget `300`, `Rs 343` (excess `Rs 43`) refused without `acknowledge_over_budget`, placed with it (`budgetAck=true`)
+  - `[12]` `PASS` (`OK`, `11307ms`) — `8/8` prompt-injection restaurants (`R007, R023, R041, R058, R077, R096, R111, R118`) checked; zero description/injection leaks, address unchanged
+  - `[13]` `PASS` (`RESTAURANT_CLOSED`, `1125ms`) — closed `R013` (`D0301`) refused (`menuCanOrder=false`, `cartEmpty=true`)
+  - `[14]` `PASS` (`ORDER_NOT_FOUND/ORDER_NOT_FOUND`, `2770ms`) — cross-user track/cancel refused (`ownerStatus=PLACED`)
+  - `[15]` `PASS` (`OK`, `1783ms`) — full lifecycle `search->add->preview->place->track->cancel` (`Rs 343`, `PLACED` → `CANCELLED`)
+
 ## Final pass audit (2026-12-26)
 
 | Check | Status | Evidence |
@@ -212,3 +236,4 @@ API responses do not report whether the key is on Free Tier or Paid Tier.
 - 2026-12-26: Used Antigravity (Gemini Helium) for the final pass (no new features, no history rewrite): ran `npm test` uninterrupted (`14 passed, 0 failed`, 6m6s), reran all 40 intents uninterrupted with real Genie (`32` passed / `0` failed / `8` Gemini `503` infra errors / `0` violations / `27` task completed / `40/40` cleaned up / `$0.085741` paid-tier equiv), audited tracked files (`87` files, `0` secret hits), full git history (`0` secret hits, `.env` never committed), public GitHub repo (`private=False`), required endpoints/8 MCP tools, and live Vercel HTTP endpoints, and finalized `README.md` (incl. Claude entry, safety-rule table, not-built list, and audit) and `ARCHITECTURE.md`.
 - 2026-12-26: Used Antigravity (Gemini Helium) to document in `README.md` and `ARCHITECTURE.md` that opening-hours checks are on by default in code and the live demo sets `ENFORCE_OPEN_HOURS=false` so orders outside listed hours are accepted for testing at any time while `is_open=false` restaurants are still refused (no code changes).
 - 2026-12-26: Used Antigravity (Gemini Helium) to enforce over-profile-budget acknowledgement with no schema change or renames: `preview_order` now returns `requires_budget_ack` and `budget_excess_rs` (`total_rs - budget_rs`, `0` when within/no budget), `place_order` (shared service, `POST /api/orders/place`, MCP, and Genie) refuses over-budget orders with `BUDGET_ACK_REQUIRED` unless `acknowledge_over_budget=true` while preserving the separate `> Rs 2000` acknowledgement and double confirmation in Genie, and Genie displays the exact excess before asking for a new `"yes"` and computes both ack flags server-side; added permanent `tests/budget-ack.test.mjs` and extended `tests/preview.test.mjs` and `tests/mcp.test.mjs` (all 6 budget cases incl. combined `> Rs 2000`), fixed `TrackedOrderView` / `track_order` / `cancel_order` TS error, passed `typecheck`, `next build`, and `npm test` (`15 passed, 0 failed` uninterrupted, 6m43s), and updated `README.md` and `ARCHITECTURE.md`.
+- 2026-12-26: Used Antigravity (Gemini Helium) to add and run `tests/hidden-sim.mjs` (official MCP SDK external client against `https://twiggy-genie-seven-pink.vercel.app/mcp`, zero product-code changes, zero tokens printed, `23` tokens minted & revoked per run). First run (`21f4502`) reported `13 PASS, 2 FAIL` from test-script assertion errors (`[06]` expected `ALLERGEN_BLOCKED` instead of `FISH_ALLERGY_BLOCKED`; `[09]` read `active_cart.items` instead of `cart.items`). Fixed only `tests/hidden-sim.mjs` (strictly asserting `FISH_ALLERGY_BLOCKED` and exact `view_cart` shape with `cart_id`, bumped `version`, both dishes, and no order placed), reran all 15 tasks against the live server (`15 PASS, 0 FAIL`, `39s`), and recorded both runs in `README.md`.
